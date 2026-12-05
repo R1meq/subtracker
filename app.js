@@ -39,7 +39,10 @@
   // Region: saved choice, otherwise guessed from the time zone
   const tz = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { return ''; } })();
   let region = C.regions[ls.get('region')] ? ls.get('region') : /Kyiv|Kiev|Uzhgorod|Zaporozh|Simferopol/.test(tz) ? 'ua' : /^Europe\//.test(tz) ? 'eu' : 'us';
-  let BASE = C.regions[region].cur;
+  // Display currency for totals: user's choice, otherwise the region's currency
+  let BASE = SYM[ls.get('cur')] ? ls.get('cur') : C.regions[region].cur;
+  const regionCur = () => C.regions[region].cur;
+  const curSeg = cls => `<span class="seg ${cls || ''}" role="group" aria-label="Currency">${['UAH', 'USD', 'EUR'].map(c => `<button type="button" data-cur="${c}" class="${BASE === c ? 'on' : ''}">${SYM[c]}</button>`).join('')}</span>`;
   // Reminder settings (per device): on/off, days before, trial alerts; muted = subscription ids without reminders
   let notify = (() => { try { return Object.assign({ on: true, days: 3, trials: true }, JSON.parse(ls.get('notify') || '{}')); } catch (e) { return { on: true, days: 3, trials: true }; } })();
   let muted = new Set((() => { try { return JSON.parse(ls.get('muted') || '[]'); } catch (e) { return []; } })());
@@ -250,7 +253,7 @@
     name = name.replace(/\b(?:yearly|annual(?:ly)?|(?:per|a|each|every)\s+year)\b|\/\s*(?:yr|year)\b/, ' ').replace(/[-:,]+/g, ' ').replace(/(\s(?:each|every|per|for|at|on|the|a|is))+\s*$/, ' ').trim();
     if (!name || !(amount > 0)) return null;
     // Currency not given: the region's currency; in Ukraine small amounts are usually dollars
-    if (!cur) cur = BASE === 'UAH' && amount < 50 ? 'USD' : BASE;
+    if (!cur) cur = regionCur() === 'UAH' && amount < 50 ? 'USD' : regionCur();
     const hit = lookup(name);
     if (hit && !setPeriod) period = hit.p.per || 1;
     return { name: prettyName(name), amount, cur, period, unit, anchor, approx: !anchor, category: hit ? hit.cat.id : null };
@@ -332,7 +335,7 @@
     const maxc = Math.max(1e-9, ...cats.map(c => c[2]));
     const n = subs.length, today = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
     return `<div><div class="eyebrow">${today}</div><h1 class="large">Overview</h1></div>
-      <section class="summary"><div><div class="eyebrow">You pay every month</div>
+      <section class="summary"><div><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div class="eyebrow">You pay every month</div>${curSeg('sm')}</div>
         <div class="total"><b>${bm(total, true)}</b><span>/ month</span></div></div>
         ${n ? `<div class="stack" aria-hidden="true">${cats.map(([id, , v]) => `<i style="flex:${v.toFixed(4)};background:${catColor(id)}"></i>`).join('')}</div>` : ''}
         <div class="kpis"><div class="kpi"><b>${BASE === 'UAH' ? bm(total * 12) : money(Math.round(total * 12 / RATE[BASE]), BASE)}</b><span>per year</span></div><div class="kpi"><b>${n}</b><span>${plural(n, 'subscription', 'subscriptions')}</span></div><div class="kpi"><b>${subs.filter(s => s.shared).length}</b><span>shared</span></div></div></section>
@@ -368,7 +371,7 @@
     return `<div><div class="eyebrow">${mode === 'server' ? 'Synced with server' : 'Stored on this device'}</div><h1 class="large">Profile</h1></div>
       <div class="prem"><div class="small" style="opacity:.85">Premium forever</div><div class="price">$9.99 <span class="small" style="opacity:.85;font-weight:500;letter-spacing:0">one-time</span></div>
         <div class="small" style="opacity:.9">No ads, unlimited shared plans, AI screenshot import, PDF report. Not another subscription.</div><button class="btn" type="button" data-prem>Get Premium</button></div>
-      <div class="list"><button class="setting tap" id="regionBtn" type="button">Region and prices<span>${C.regions[region].name} ${ICON.chev}</span></button><div class="setting">Currency<span>${CUR_NAME[BASE]}</span></div></div>
+      <div class="list"><button class="setting tap" id="regionBtn" type="button">Region and prices<span>${C.regions[region].name} ${ICON.chev}</span></button><div class="setting">Show totals in${curSeg()}</div></div>
       <div><div class="section-title"><h3>Reminders</h3></div><div class="list">
         <label class="setting" for="nOn">Reminders<input type="checkbox" class="switch" id="nOn" ${notify.on ? 'checked' : ''}></label>
         <div class="setting ${notify.on ? '' : 'off'}">Remind me<span class="seg">${[1, 3, 7].map(d => `<button type="button" data-nd="${d}" class="${notify.days === d ? 'on' : ''}">${dayWord(d)}</button>`).join('')}</span></div>
@@ -432,6 +435,7 @@
       try { Object.assign(s, await api('PUT', `/api/subscriptions/${s.id}/paid`, { paid })); } catch (e) {}
       paintGroup(card, s);
     }));
+    v.querySelectorAll('[data-cur]').forEach(b => b.onclick = () => { BASE = b.dataset.cur; ls.set('cur', BASE); render(); });
     v.querySelectorAll('[data-prem]').forEach(b => b.onclick = () => toast('Premium', 'Payments are off in this POC. In the app, the purchase goes through the App Store or Google Play.'));
     if (tab === 'me') {
       $('regionBtn').onclick = openRegion;
@@ -508,7 +512,7 @@
     showSheet(`<h3>Region and prices</h3><div class="hint">Typical prices in the catalog depend on your region, and totals are shown in its currency. Prices are approximate (updated ${C.updated}) and change over time, so check your bill.</div>
       <div class="list">${Object.entries(C.regions).map(([k, r]) => `<button class="row" type="button" data-region="${k}"><div class="mid"><div class="nm">${r.name}</div><div class="meta">Totals in ${CUR_NAME[r.cur]}</div></div><span style="color:var(--accent)">${k === region ? ICON.check : ''}</span></button>`).join('')}</div>`, 'Region');
     document.querySelectorAll('[data-region]').forEach(b => b.onclick = () => {
-      region = b.dataset.region; BASE = C.regions[region].cur; ls.set('region', region);
+      region = b.dataset.region; BASE = C.regions[region].cur; ls.set('region', region); ls.set('cur', BASE);
       closeSheet(); toast('Profile', `Region: ${C.regions[region].name}. Totals in ${CUR_NAME[BASE]}.`); render();
     });
   }
@@ -619,7 +623,7 @@
       lp = '0'; setChip('lp', lp); $('fT').hidden = true;
       if (ps.length) { const d = defPlan(ps); $('plans').querySelector(`[data-plan="${ps.indexOf(d)}"]`)?.classList.add('on'); applyPlan(d); }
       else {
-        $('fN').value = svc ? svc.name : ''; $('fA').value = ''; $('fC').value = BASE; setPeriod('month', 1); tr = '0'; setChip('tr', tr); setShare(svc && svc.noshare ? 0 : 10); nextHint();
+        $('fN').value = svc ? svc.name : ''; $('fA').value = ''; $('fC').value = regionCur(); setPeriod('month', 1); tr = '0'; setChip('tr', tr); setShare(svc && svc.noshare ? 0 : 10); nextHint();
         $('fN').placeholder = svc && /channel|server/i.test(svc.name) ? `e.g. ${svc.name.split(' ')[0]} channel name` : 'Service name';
       }
       f.scrollIntoView({ behavior: 'smooth', block: 'start' });
