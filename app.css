@@ -37,7 +37,8 @@ button{font-family:inherit}
 .view{flex:1;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:0 16px 110px;scrollbar-width:none}
 .view::-webkit-scrollbar{display:none}
 @media (max-width:500px){.view{padding-top:calc(14px + env(safe-area-inset-top,0px))}}
-.page{display:grid;gap:22px}
+.page{display:grid;grid-template-columns:minmax(0,1fr);gap:22px}
+.page > *, .home-grid > *, .list, .group{min-width:0}
 @media (prefers-reduced-motion: no-preference){
   .page.in{animation:pageIn .32s var(--ease)}
   .page.in.left{animation-name:pageInLeft}
@@ -257,7 +258,7 @@ th{color:var(--muted);font-weight:600}
   .view{grid-column:2;grid-row:1;padding:28px 40px 48px}
   .page{max-width:980px;margin:0 auto}
   .large{margin-top:0}
-  .home-grid{display:grid;grid-template-columns:1.25fr 1fr;gap:22px;align-items:start}
+  .home-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:22px;align-items:start}
   .toast{left:auto;right:28px;top:24px;width:380px}
   .sheet{left:50%;right:auto;bottom:auto;top:50%;width:540px;border-radius:22px;transform:translate(-50%,-50%)}
   @media (prefers-reduced-motion: no-preference){

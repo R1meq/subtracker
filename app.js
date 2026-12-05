@@ -179,7 +179,8 @@
   const servicesFor = cat => cat.services.filter(s => s.custom || plansFor(s).length);
   const planName = (svc, p) => p.base ? svc.name : `${svc.name} ${p.n}`;
   const planLabel = p => p.n + (p.per === 12 ? ' yearly' : '');
-  const defPlan = ps => ps.find(x => x.p.def) || ps.find(x => x.p.base) || ps[0];
+  const isDef = p => p.def === true || p.def === region;
+  const defPlan = ps => ps.find(x => x.p.def === region) || ps.find(x => isDef(x.p)) || ps.find(x => x.p.base) || ps[0];
   const priceText = (x) => x.price.amount == null ? 'enter your price' : `${money(x.price.amount, x.price.cur)} / ${per(x.p.per || 1)}`;
   // Find a catalog service and plan in free text ("claude max", "youtube premium student")
   function lookup(text) {
@@ -189,7 +190,7 @@
       const ps = plansFor(svc); if (!ps.length) return;
       const rest = low.replace(svc.name.toLowerCase(), ' '), yearly = /year|annual/.test(rest);
       const named = ps.filter(x => !x.p.base && rest.includes(x.p.n.toLowerCase().split(' ')[0]));
-      const hit = named.find(x => !!x.p.per === yearly) || named[0] || ps.find(x => (x.p.def || x.p.base) && !!x.p.per === yearly) || defPlan(ps);
+      const hit = named.find(x => !!x.p.per === yearly) || named[0] || (yearly ? ps.find(x => x.p.per === 12 && (isDef(x.p) || x.p.base)) || ps.find(x => x.p.per === 12) : null) || defPlan(ps);
       if (!best || svc.name.length > best.svc.name.length) best = { svc, cat, ...hit };
     }));
     return best;
@@ -224,7 +225,10 @@
     s = s.replace(/₴|€|\$|\b(?:uah|hrn|hryvnias?|euros?|eur|usd|dollars?|bucks)\b|грн\.?/g, ' ');
     const dm = cut(/\b(?:paid\s+)?on the (\d{1,2})(?:st|nd|rd|th)?\b/) || cut(/\b(?:paid\s+)?on (\d{1,2})(?:st|nd|rd|th)\b/);
     const anchor = dm ? lastDay(Math.min(31, Math.max(1, +dm[1]))) : null;
-    const nums = [...s.matchAll(/(\d+(?:[.,]\d{1,2})?)(?![\d.,]*[a-z+])/g)];
+    // Digits inside a known service name ("Microsoft 365") are not a price
+    const known = lookup(s), svcLow = known && /\d/.test(known.svc.name) ? known.svc.name.toLowerCase() : null;
+    const masked = svcLow ? s.replace(svcLow, m => m.replace(/\d/g, 'x')) : s;
+    const nums = [...masked.matchAll(/(\d+(?:[.,]\d{1,2})?)(?![\d.,]*[a-z+])/g)];
     if (!nums.length) {
       // No price: take the typical price from the catalog
       const hit = lookup(s.replace(/\b(?:yearly|annual(?:ly)?|(?:per|a|each|every)\s+year)\b|\/\s*(?:yr|year)\b/, ' year '));
@@ -499,8 +503,8 @@
           <input id="fT" type="date" hidden max="${daysAgo(0)}" aria-label="Last payment date" style="margin-top:10px"></div>
         <div class="hint" id="nx"></div>
         <div class="grid2"><label for="fK">Category<select id="fK"></select></label><label for="fKn" id="fKnL" hidden>New category<input id="fKn" placeholder="e.g. Sport" maxlength="30"></label></div>
-        <label class="check" for="fS"><input id="fS" type="checkbox"> Split with friends</label>
-        <div class="grid2" id="sf" hidden><label for="fP">People<input id="fP" type="number" min="2" max="10" value="4"></label><label for="fL">Payment link<input id="fL" placeholder="paypal.me/..."></label></div>
+        <div id="shareBox" style="display:grid;gap:14px"><label class="check" for="fS"><input id="fS" type="checkbox"> <span id="fSl">Split with friends</span></label>
+        <div class="grid2" id="sf" hidden><label for="fP">People<input id="fP" type="number" min="2" max="10" value="4"></label><label for="fL">Payment link<input id="fL" placeholder="paypal.me/..."></label></div></div>
         <button class="btn" id="fB" type="submit">${edit ? 'Save changes' : 'Save'}</button></form>`;
 
   // Form logic shared by "add" and "edit". edit = the subscription being edited, or null.
@@ -534,6 +538,13 @@
     };
     $('fK').onchange = () => { $('fKnL').hidden = $('fK').value !== '__new'; if ($('fK').value === '__new') $('fKn').focus(); };
     $('fS').onchange = () => { $('sf').hidden = !$('fS').checked; };
+    // Only family / duo plans (and custom services) can be split; max = people the plan allows
+    const setShare = max => {
+      $('shareBox').hidden = !max;
+      if (!max) { $('fS').checked = false; $('sf').hidden = true; return; }
+      $('fP').max = max; if (+$('fP').value > max) $('fP').value = max;
+      $('fSl').textContent = max < 10 ? `Split with friends · up to ${max} people` : 'Split with friends';
+    };
     const setPeriod = (unit, n) => { const v = (unit === 'week' ? 'w' : 'm') + (n || 1); if (![...$('fR').options].some(o => o.value === v)) $('fR').add(new Option(every(n, unit), v)); $('fR').value = v; };
 
     function openForm(svc, cat) {
@@ -541,7 +552,7 @@
       const ps = svc && !svc.custom ? plansFor(svc) : [];
       const applyPlan = x => {
         $('fN').value = planName(svc, x.p); $('fA').value = x.price.amount ?? ''; $('fC').value = x.price.cur; setPeriod('month', x.p.per || 1);
-        tr = String(x.p.trial || 0); setChip('tr', tr); nextHint();
+        tr = String(x.p.trial || 0); setChip('tr', tr); setShare(x.p.share || 0); nextHint();
         if (x.price.amount == null) setTimeout(() => $('fA').focus({ preventScroll: true }), 50);
       };
       $('planBox').hidden = ps.length < 2;
@@ -551,7 +562,7 @@
       lp = '0'; setChip('lp', lp); $('fT').hidden = true;
       if (ps.length) { const d = defPlan(ps); $('plans').querySelector(`[data-plan="${ps.indexOf(d)}"]`)?.classList.add('on'); applyPlan(d); }
       else {
-        $('fN').value = svc ? svc.name : ''; $('fA').value = ''; $('fC').value = BASE; setPeriod('month', 1); tr = '0'; setChip('tr', tr); nextHint();
+        $('fN').value = svc ? svc.name : ''; $('fA').value = ''; $('fC').value = BASE; setPeriod('month', 1); tr = '0'; setChip('tr', tr); setShare(svc && svc.noshare ? 0 : 10); nextHint();
         $('fN').placeholder = svc && /channel|server/i.test(svc.name) ? `e.g. ${svc.name.split(' ')[0]} channel name` : 'Service name';
       }
       f.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -561,6 +572,10 @@
     function fill(s) {
       $('fN').value = s.name; $('fA').value = s.amount; $('fC').value = s.cur; setPeriod(s.unit, s.period || 1);
       drawCatSelect(catId(s));
+      // Sharing: allowed if already shared, for custom services, or when the matching catalog plan is a family / duo plan
+      const hit = lookup(s.name.toLowerCase()), exact = hit && planName(hit.svc, hit.p).toLowerCase() === s.name.toLowerCase() ? hit.p : null;
+      const svcShares = hit && (hit.svc.plans || []).some(p => p.share);
+      setShare(s.shared ? Math.max(cnt(s), (exact && exact.share) || 10) : exact ? exact.share || 0 : hit ? (svcShares ? 10 : 0) : 10);
       if (s.shared) { $('fS').checked = true; $('sf').hidden = false; $('fP').value = cnt(s); $('fL').value = s.pay || ''; }
       nextHint();
     }
@@ -577,7 +592,7 @@
         else if (!myCats.some(c => c.toLowerCase() === category.toLowerCase())) { myCats.push(category); ls.set('cats', JSON.stringify(myCats)); }
       }
       const bl = billing(), lpay = lastPay(), t = trialEnd();
-      const n = $('fS').checked ? Math.min(10, Math.max(2, parseInt($('fP').value, 10) || 2)) : 0;
+      const n = $('fS').checked && !$('shareBox').hidden ? Math.min(+$('fP').max || 10, Math.max(2, parseInt($('fP').value, 10) || 2)) : 0;
       // Keep friends' names and payment marks when the group size did not change
       const people = !n ? undefined : edit && edit.people && edit.people.length === n ? edit.people : Array.from({ length: n }, (_, i) => edit && edit.people && edit.people[i] || (i ? `Friend ${i}` : 'Me'));
       const paid = people ? ((edit && edit.paid) || [people[0]]).filter(p => people.includes(p)) : undefined;
