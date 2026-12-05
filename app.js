@@ -374,6 +374,7 @@
         <div class="setting ${notify.on ? '' : 'off'}">Remind me<span class="seg">${[1, 3, 7].map(d => `<button type="button" data-nd="${d}" class="${notify.days === d ? 'on' : ''}">${dayWord(d)}</button>`).join('')}</span></div>
         <label class="setting ${notify.on ? '' : 'off'}" for="nTr">Free trial ending<input type="checkbox" class="switch" id="nTr" ${notify.trials ? 'checked' : ''}></label>
         <button class="setting tap ${notify.on ? '' : 'off'}" id="nPush" type="button">Notifications on this device<span>${!('Notification' in window) ? 'Not supported' : Notification.permission === 'granted' ? 'Allowed' : Notification.permission === 'denied' ? 'Blocked in browser' : 'Turn on'} ${ICON.chev}</span></button>
+        <button class="setting tap ${notify.on ? '' : 'off'}" id="nTest" type="button">Send a test reminder<span>${ICON.chev}</span></button>
         <div class="setting">Telegram bot<span>Coming soon</span></div></div>
         <div class="hint" style="margin:8px 4px 0">${muted.size ? `Reminders are off for ${muted.size} ${plural(muted.size, 'subscription', 'subscriptions')}. ` : ''}To turn them off for one subscription, tap it in the list.</div></div>
       <button class="btn plain" id="reset" type="button" style="color:var(--danger)">Start over (clear my subscriptions)</button>
@@ -437,6 +438,18 @@
       $('nOn').onchange = e => { notify.on = e.target.checked; saveNotify(); render(); };
       $('nTr').onchange = e => { notify.trials = e.target.checked; saveNotify(); };
       v.querySelectorAll('[data-nd]').forEach(b => b.onclick = () => { notify.days = +b.dataset.nd; saveNotify(); v.querySelectorAll('[data-nd]').forEach(x => x.classList.toggle('on', x === b)); });
+      // Demo: a real system notification for the nearest payment, 3 s later (time to switch to another window)
+      $('nTest').onclick = async () => {
+        if (!('Notification' in window)) return toast('Reminders', 'This browser does not support notifications.');
+        if (Notification.permission === 'default') { try { await Notification.requestPermission(); } catch (e) {} }
+        if (Notification.permission !== 'granted') return toast('Reminders', 'Allow notifications for this site first (browser site settings).');
+        const s = sorted().find(x => !muted.has(x.id));
+        const td = s && daysTo(s.trial), trial = s && td !== null && td >= 0;
+        const title = !s ? 'Netflix renews tomorrow' : trial ? `${s.name} trial ends ${when(td)}` : `${s.name} renews ${when(next(s).days)}`;
+        const body = !s ? '$17.99. This is a test reminder.' : `${money(s.amount, s.cur)} on ${dstr(trial ? parseDay(s.trial) : next(s).date)}. Cancel it if you don't need it.`;
+        toast('Reminders', 'A test reminder will appear in 3 seconds.');
+        setTimeout(() => { try { new Notification(title, { body, tag: 'test-' + Date.now() }); } catch (e) { toast('Reminders', 'On phones, notifications work only from the installed app.'); } }, 3000);
+      };
       $('nPush').onclick = async () => {
         if (!('Notification' in window)) return toast('Reminders', 'This browser does not support notifications.');
         if (Notification.permission === 'denied') return toast('Reminders', 'Notifications are blocked. Allow them in the browser site settings.');
