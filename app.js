@@ -334,7 +334,7 @@
     const cats = Object.entries(groups).map(([id, list]) => [id, list.sort((a, b) => mine(b) - mine(a)), list.reduce((a, s) => a + mine(s), 0)]).sort((a, b) => b[2] - a[2]);
     const maxc = Math.max(1e-9, ...cats.map(c => c[2]));
     const n = subs.length, today = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
-    return `<div><div class="eyebrow">${today}</div><h1 class="large">Overview</h1></div>
+    return `<div class="pagehead"><div><div class="eyebrow">${today}</div><h1 class="large">Overview</h1></div><button class="bell" id="bellBtn" type="button" aria-label="Notifications${notes.length ? `, ${notes.length} new` : ''}">${ICON.bell}${notes.length ? `<i>${notes.length}</i>` : ''}</button></div>
       <section class="summary"><div><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div class="eyebrow">You pay every month</div>${curSeg('sm')}</div>
         <div class="total"><b>${bm(total, true)}</b><span>/ month</span></div></div>
         ${n ? `<div class="stack" aria-hidden="true">${cats.map(([id, , v]) => `<i style="flex:${v.toFixed(4)};background:${catColor(id)}"></i>`).join('')}</div>` : ''}
@@ -421,6 +421,7 @@
     v.innerHTML = `<div class="page${anim}">${tab === 'home' ? viewHome() : tab === 'subs' ? viewSubs() : tab === 'groups' ? viewGroups() : viewMe()}</div>`;
     document.querySelectorAll('.tab').forEach(b => { const on = b.dataset.tab === tab; b.classList.toggle('on', on); b.setAttribute('aria-current', on ? 'page' : 'false'); });
     v.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
+    if ($('bellBtn')) $('bellBtn').onclick = openInbox;
     v.querySelectorAll('[data-add]').forEach(b => b.onclick = () => openSheet());
     v.querySelectorAll('.row[data-id], .mini[data-id]').forEach(el => el.onclick = () => manage(el.dataset.id));
     v.querySelectorAll('.cathead').forEach(h => h.onclick = () => { const r = h.parentElement, open = !r.classList.contains('open'); r.classList.toggle('open', open); h.setAttribute('aria-expanded', open); });
@@ -507,6 +508,23 @@
     const o = $('overlay'); if (!o.innerHTML) return;
     o.classList.add('closing');
     closing = setTimeout(() => { o.innerHTML = ''; o.classList.remove('closing'); }, 280);
+  }
+  // Notification center: what is due now (per settings) and everything in the next 30 days
+  function openInbox() {
+    const due = reminders();
+    const soon = sorted().filter(s => !due.some(r => r[3] === s.id)).map(s => {
+      const td = daysTo(s.trial), trial = td !== null && td >= 0; return { s, trial, d: trial ? td : next(s).days };
+    }).filter(x => x.d <= 30).sort((a, b) => a.d - b.d);
+    const item = (icon, title, text, id, hot) => `<button class="row" type="button" data-id="${id}"><div class="dot ${hot ? '' : 'calm'}">${icon}</div><div class="mid"><div class="nm">${esc(title)}</div><div class="meta">${esc(text)}</div></div><span class="muted">${ICON.chev}</span></button>`;
+    showSheet(`<h3>Notifications</h3>
+      ${!notify.on ? '<div class="hint">Reminders are off. Turn them on in Reminder settings.</div>' : ''}
+      <div><div class="section-title"><h3>Due soon</h3><span class="hint">within ${dayWord(notify.days)}</span></div>
+        ${due.length ? `<div class="list">${due.map(r => item(r[0], r[1], r[2], r[3], true)).join('')}</div>` : `<div class="list"><div class="empty small" style="padding:18px">${notify.on ? 'Nothing due yet. We will let you know.' : 'Reminders are off.'}</div></div>`}</div>
+      ${soon.length ? `<div><div class="section-title"><h3>Next 30 days</h3></div><div class="list">${soon.map(x => item(x.trial ? ICON.clock : ICON.bell, x.trial ? `${x.s.name} trial ends` : `${x.s.name} renews`,
+        `${x.s.approx && !x.trial ? '~' : ''}${dstr(x.trial ? parseDay(x.s.trial) : next(x.s).date)} · ${when(x.d)} · ${money(x.s.amount, x.s.cur)}${muted.has(x.s.id) ? ' · reminders off' : ''}`, x.s.id, false)).join('')}</div></div>` : ''}
+      <button class="btn plain" id="inSet" type="button">Reminder settings</button>`, 'Notifications');
+    document.querySelectorAll('#overlay .row[data-id]').forEach(b => b.onclick = () => manage(b.dataset.id));
+    $('inSet').onclick = () => { closeSheet(); go('me'); setTimeout(() => { const el = $('nOn'); if (el) el.closest('.list').scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 380); };
   }
   function openRegion() {
     showSheet(`<h3>Region and prices</h3><div class="hint">Typical prices in the catalog depend on your region, and totals are shown in its currency. Prices are approximate (updated ${C.updated}) and change over time, so check your bill.</div>
