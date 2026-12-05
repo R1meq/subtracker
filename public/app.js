@@ -40,6 +40,13 @@
   const tz = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { return ''; } })();
   let region = C.regions[ls.get('region')] ? ls.get('region') : /Kyiv|Kiev|Uzhgorod|Zaporozh|Simferopol/.test(tz) ? 'ua' : /^Europe\//.test(tz) ? 'eu' : 'us';
   let BASE = C.regions[region].cur;
+  // Reminder settings (per device): on/off, days before, trial alerts; muted = subscription ids without reminders
+  let notify = (() => { try { return Object.assign({ on: true, days: 3, trials: true }, JSON.parse(ls.get('notify') || '{}')); } catch (e) { return { on: true, days: 3, trials: true }; } })();
+  let muted = new Set((() => { try { return JSON.parse(ls.get('muted') || '[]'); } catch (e) { return []; } })());
+  const saveNotify = () => ls.set('notify', JSON.stringify(notify));
+  const saveMuted = () => ls.set('muted', JSON.stringify([...muted]));
+  const dayWord = n => n === 1 ? '1 day' : `${n} days`;
+  const remindTxt = id => !notify.on ? 'Reminders are off.' : muted.has(id) ? 'Reminders are off for it.' : `We'll remind you ${dayWord(notify.days)} before.`;
   let myCats = (() => { try { return JSON.parse(ls.get('cats') || '[]'); } catch (e) { return []; } })();
 
   let uid = ls.get('uid');
@@ -111,7 +118,7 @@
       subs = await api('GET', '/api/subscriptions');
       offline(false);
     } catch (e) { offline(true); subs = []; }
-    render(' in');
+    render(' in'); pushDue();
   }
   function offline(on) {
     let el = $('offline');
@@ -269,9 +276,9 @@
       subs.push(saved);
       if (test.active) { test.added++; if (test.added >= 3 && !test.doneAt) { test.doneAt = Date.now(); clearInterval(timer); } }
       closeSheet(); const nc = next(saved);
-      toast(saved.name, saved.trial ? `Free trial until ${dstr(parseDay(saved.trial))}. We'll remind you 3 days before it ends.`
+      toast(saved.name, saved.trial ? `Free trial until ${dstr(parseDay(saved.trial))}. ${notify.on && notify.trials ? `We'll remind you ${dayWord(notify.days)} before it ends.` : 'Trial alerts are off.'}`
         : saved.approx ? `Added. Next payment around ${dstr(nc.date)}. When it's charged, tap the subscription and choose “Charged today”.`
-        : `Added. Next payment ${dstr(nc.date)}, we'll remind you 3 days before.`);
+        : `Added. Next payment ${dstr(nc.date)}. ${remindTxt(saved.id)}`);
       render();
     } catch (e) {
       const h = $('qh'); if (h) { h.textContent = e.message; h.classList.add('err'); }
@@ -292,16 +299,34 @@
     const nc = next(s), td = daysTo(s.trial), p = s.period || 1;
     let meta = td !== null && td >= 0 ? `<span class="${td <= 3 ? 'soon' : ''}">Free trial · ends ${when(td)}</span>` : `<span class="${nc.days <= 3 ? 'soon' : ''}">${ds(s)} · ${s.approx ? when(nc.days).replace(/^in /, 'in about ') : when(nc.days)}</span>`;
     if (s.shared) meta += ` · split ${cnt(s)} ways`;
+    if (muted.has(s.id) && notify.on) meta += ' · no reminders';
     const sub = s.shared ? `you ${bm(mine(s))}/mo` : (!isMonthly(s) || s.cur !== BASE) ? `≈ ${bm(usd(s))}/mo` : catName(s);
     return `<button class="row" data-id="${s.id}" type="button">${logo(s.name)}<div class="mid"><div class="nm">${esc(s.name)}</div><div class="meta">${meta}</div></div><div class="rt"><b>${money(s.amount, s.cur)}${!isMonthly(s) ? `<small> / ${perShort(p, s.unit)}</small>` : ''}</b><span>${sub}</span></div></button>`;
   }
+  // Reminders due now, respecting the settings and per-subscription mutes: [icon, title, text, subscription id]
+  function reminders() {
+    if (!notify.on) return [];
+    const out = [];
+    sorted().forEach(s => {
+      if (muted.has(s.id)) return;
+      const td = daysTo(s.trial);
+      if (td !== null && td >= 0) { if (notify.trials && td <= notify.days) out.push([ICON.clock, `${s.name} trial ends ${when(td)}`, `Then ${money(s.amount, s.cur)} per ${per(s.period || 1, s.unit)}. Cancel if you don't need it.`, s.id]); return; }
+      const d = next(s).days; if (d <= notify.days) out.push([ICON.bell, `${s.name} renews ${when(d)}`, `${money(s.amount, s.cur)}${s.shared ? ` · your share ${bm(mine(s))}` : ''}`, s.id]);
+    });
+    return out;
+  }
+  // System notifications on this device (shown when the app is opened; real background push needs a server)
+  function pushDue() {
+    try {
+      if (!notify.on || !('Notification' in window) || Notification.permission !== 'granted') return;
+      const key = 'sent_' + daysAgo(0), sent = JSON.parse(ls.get(key) || '[]');
+      reminders().filter(r => !sent.includes(r[1])).slice(0, 3).forEach(r => { new Notification(r[1], { body: r[2], tag: r[1] }); sent.push(r[1]); });
+      ls.set(key, JSON.stringify(sent));
+    } catch (e) {}
+  }
   function viewHome() {
     const total = subs.reduce((a, s) => a + mine(s), 0); const up = sorted().slice(0, 5);
-    const notes = [];
-    sorted().forEach(s => {
-      const td = daysTo(s.trial); if (td !== null && td >= 0 && td <= 3) notes.push([ICON.clock, `${s.name} trial ends ${when(td)}`, `Then ${money(s.amount, s.cur)} per ${per(s.period || 1, s.unit)}. Cancel if you don't need it.`]);
-      else { const d = next(s).days; if (d <= 3) notes.push([ICON.bell, `${s.name} renews ${when(d)}`, `${money(s.amount, s.cur)}${s.shared ? ` · your share ${bm(mine(s))}` : ''}`]); }
-    });
+    const notes = reminders();
     const groups = {}; subs.forEach(s => { (groups[catId(s)] = groups[catId(s)] || []).push(s); });
     const cats = Object.entries(groups).map(([id, list]) => [id, list.sort((a, b) => mine(b) - mine(a)), list.reduce((a, s) => a + mine(s), 0)]).sort((a, b) => b[2] - a[2]);
     const maxc = Math.max(1e-9, ...cats.map(c => c[2]));
@@ -343,7 +368,14 @@
     return `<div><div class="eyebrow">${mode === 'server' ? 'Synced with server' : 'Stored on this device'}</div><h1 class="large">Profile</h1></div>
       <div class="prem"><div class="small" style="opacity:.85">Premium forever</div><div class="price">$9.99 <span class="small" style="opacity:.85;font-weight:500;letter-spacing:0">one-time</span></div>
         <div class="small" style="opacity:.9">No ads, unlimited shared plans, AI screenshot import, PDF report. Not another subscription.</div><button class="btn" type="button" data-prem>Get Premium</button></div>
-      <div class="list"><button class="setting tap" id="regionBtn" type="button">Region and prices<span>${C.regions[region].name} ${ICON.chev}</span></button><div class="setting">Currency<span>${CUR_NAME[BASE]}</span></div><div class="setting">Remind me<span>3 days before</span></div><div class="setting">Telegram bot<span>Coming soon</span></div></div>
+      <div class="list"><button class="setting tap" id="regionBtn" type="button">Region and prices<span>${C.regions[region].name} ${ICON.chev}</span></button><div class="setting">Currency<span>${CUR_NAME[BASE]}</span></div></div>
+      <div><div class="section-title"><h3>Reminders</h3></div><div class="list">
+        <label class="setting" for="nOn">Reminders<input type="checkbox" class="switch" id="nOn" ${notify.on ? 'checked' : ''}></label>
+        <div class="setting ${notify.on ? '' : 'off'}">Remind me<span class="seg">${[1, 3, 7].map(d => `<button type="button" data-nd="${d}" class="${notify.days === d ? 'on' : ''}">${dayWord(d)}</button>`).join('')}</span></div>
+        <label class="setting ${notify.on ? '' : 'off'}" for="nTr">Free trial ending<input type="checkbox" class="switch" id="nTr" ${notify.trials ? 'checked' : ''}></label>
+        <button class="setting tap ${notify.on ? '' : 'off'}" id="nPush" type="button">Notifications on this device<span>${!('Notification' in window) ? 'Not supported' : Notification.permission === 'granted' ? 'Allowed' : Notification.permission === 'denied' ? 'Blocked in browser' : 'Turn on'} ${ICON.chev}</span></button>
+        <div class="setting">Telegram bot<span>Coming soon</span></div></div>
+        <div class="hint" style="margin:8px 4px 0">${muted.size ? `Reminders are off for ${muted.size} ${plural(muted.size, 'subscription', 'subscriptions')}. ` : ''}To turn them off for one subscription, tap it in the list.</div></div>
       <button class="btn plain" id="reset" type="button" style="color:var(--danger)">Start over (clear my subscriptions)</button>
       <div><div class="section-title"><h3>Test mode</h3></div><div class="testcard">
         <div class="hint">For the moderator. Tap “New participant”, hand over the phone and say only: “Add 3 of your subscriptions and see how much you pay per month.” The timer starts on the first action, the result is saved.</div>
@@ -402,6 +434,16 @@
     v.querySelectorAll('[data-prem]').forEach(b => b.onclick = () => toast('Premium', 'Payments are off in this POC. In the app, the purchase goes through the App Store or Google Play.'));
     if (tab === 'me') {
       $('regionBtn').onclick = openRegion;
+      $('nOn').onchange = e => { notify.on = e.target.checked; saveNotify(); render(); };
+      $('nTr').onchange = e => { notify.trials = e.target.checked; saveNotify(); };
+      v.querySelectorAll('[data-nd]').forEach(b => b.onclick = () => { notify.days = +b.dataset.nd; saveNotify(); v.querySelectorAll('[data-nd]').forEach(x => x.classList.toggle('on', x === b)); });
+      $('nPush').onclick = async () => {
+        if (!('Notification' in window)) return toast('Reminders', 'This browser does not support notifications.');
+        if (Notification.permission === 'denied') return toast('Reminders', 'Notifications are blocked. Allow them in the browser site settings.');
+        try { await Notification.requestPermission(); } catch (e) {}
+        if (Notification.permission === 'granted') { toast('Reminders', 'Notifications are on for this device. They show up when a payment or trial end is near.'); pushDue(); }
+        render();
+      };
       $('newP').onclick = async () => {
         clearInterval(timer);
         const name = $('tName').value.trim() || `Participant ${results.length + 1}`;
@@ -462,13 +504,15 @@
     const td = daysTo(s.trial);
     showSheet(`<div class="ghead">${logo(s.name)}<div class="mid"><b>${esc(s.name)}</b><div class="small muted">${money(s.amount, s.cur)} ${every(s.period || 1, s.unit)} · ${esc(catName(s))} · ${td !== null && td >= 0 ? `trial until ${dstr(parseDay(s.trial))}` : `next ${ds(s)}`}</div></div></div>
       ${s.approx ? '<div class="hint">The date is approximate. When the real charge comes, tap “Charged today” and reminders will use the exact date.</div>' : ''}
+      <label class="setting boxed" for="mOn">Reminders for this subscription<input type="checkbox" class="switch" id="mOn" ${muted.has(id) ? '' : 'checked'} ${notify.on ? '' : 'disabled'}></label>
       <button class="btn" id="edT" type="button">Edit price, plan or dates</button>
       <button class="btn tinted" id="chT" type="button">Charged today</button>
       <button class="btn plain" id="delY" type="button" style="color:var(--danger)">Remove subscription</button>`, 'Manage subscription');
     $('edT').onclick = () => openEdit(s);
+    $('mOn').onchange = e => { if (e.target.checked) muted.delete(id); else muted.add(id); saveMuted(); render(); };
     $('chT').onclick = async () => {
       try { Object.assign(s, await api('PUT', `/api/subscriptions/${id}/anchor`, { date: daysAgo(0) })); } catch (e) { return; }
-      closeSheet(); toast(s.name, `Got it. Next payment ${dstr(next(s).date)}, we'll remind you 3 days before.`); render();
+      closeSheet(); toast(s.name, `Got it. Next payment ${dstr(next(s).date)}. ${remindTxt(s.id)}`); render();
     };
     $('delY').onclick = async () => {
       try { await api('DELETE', `/api/subscriptions/${id}`); } catch (e) { return; }
@@ -523,7 +567,7 @@
     const nextHint = () => {
       const b = billing(), l = lastPay(), t = trialEnd();
       $('lpBox').hidden = !!t;
-      $('nx').textContent = t ? `Free until ${dstr(parseDay(t))}, then the first payment. We'll remind you 3 days before.`
+      $('nx').textContent = t ? `Free until ${dstr(parseDay(t))}, then the first payment.${notify.on && notify.trials ? ` We'll remind you ${dayWord(notify.days)} before.` : ''}`
         : `Next payment: ${l.approx ? 'about ' : ''}${dstr(next({ ...b, start: l.anchor }).date)}${l.approx ? '. You can fix it later with “Charged today”.' : ''}`;
     };
     const setChip = (attr, val) => document.querySelectorAll(`[data-${attr}]`).forEach(x => x.classList.toggle('on', x.dataset[attr] === val));
