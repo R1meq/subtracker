@@ -356,7 +356,7 @@
   }
   function groupHTML(s) {
     const ppl = s.people, paid = s.paid || []; const part = s.amount / ppl.length; const nc = next(s);
-    const msg = `${s.name} renews on ${s.approx ? 'about ' : ''}${dstr(nc.date)}: ${money(s.amount, s.cur)}.\nYour share: ${money(part, s.cur)}.\nPay here: ${s.pay || 'add a payment link'}`;
+    const msg = `${s.name} renews ${s.approx ? 'around' : 'on'} ${dstr(nc.date)}:${money(s.amount, s.cur)}.\nYour share: ${money(part, s.cur)}.\nPay here: ${s.pay || 'add a payment link'}`;
     return `<div class="group" data-gid="${s.id}"><div class="ghead">${logo(s.name)}<div class="mid"><div class="nm" style="font-weight:600">${esc(s.name)}</div><div class="small muted">${money(s.amount, s.cur)} ${every(s.period || 1, s.unit)} · next ${ds(s)} · ${money(part, s.cur)} each</div></div></div>
       <div><div class="small" style="display:flex;justify-content:space-between;margin-bottom:8px"><b class="paidc">Paid ${paid.length} of ${ppl.length}</b><span class="muted">Tap a friend to mark</span></div><div class="progress"><i style="width:${paid.length / ppl.length * 100}%"></i></div></div>
       <div class="members">${ppl.map(p => `<button type="button" class="mem ${paid.includes(p) ? 'paid' : ''}" data-mem="${esc(p)}"><i>${esc(p[0])}</i>${esc(p)}</button>`).join('')}</div>
