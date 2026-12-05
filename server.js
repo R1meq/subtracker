@@ -133,12 +133,26 @@ app.put('/api/subscriptions/:id/paid', wrap(async (req, res) => {
   res.json(toClient(rows[0]));
 }));
 
+// Edit a subscription (same fields as create; the last payment date is kept when not sent)
+app.put('/api/subscriptions/:id', wrap(async (req, res) => {
+  const uid = await requireUser(req, res); if (!uid) return;
+  if (!isUuid(req.params.id)) return res.status(404).json({ error: 'Not found' });
+  const s = cleanSub(req.body || {}); if (!s) return res.status(400).json({ error: 'Check the name and price' });
+  const { rows } = await pool.query(
+    `UPDATE subscriptions SET name = $3, amount = $4, currency = $5, charge_day = $6, trial_until = $7, people = $8, paid = $9, pay_link = $10,
+       period_months = $11, category = $12, period_unit = $13, anchor = COALESCE($14, anchor), approx = $15
+     WHERE id = $1 AND user_id = $2 RETURNING *`,
+    [req.params.id, uid, s.name, s.amount, s.currency, s.day, s.trial, s.people, s.paid, s.pay, s.period, s.category, s.unit, s.anchor, s.approx]);
+  if (!rows.length) return res.status(404).json({ error: 'Not found' });
+  res.json(toClient(rows[0]));
+}));
+
 // Correct the last payment date (e.g. "Charged today")
 app.put('/api/subscriptions/:id/anchor', wrap(async (req, res) => {
   const uid = await requireUser(req, res); if (!uid) return;
   const day = validDay(req.body?.date);
   if (!isUuid(req.params.id) || !day) return res.status(400).json({ error: 'Check the date' });
-  const { rows } = await pool.query('UPDATE subscriptions SET anchor = $3, approx = false WHERE id = $1 AND user_id = $2 RETURNING *', [req.params.id, uid, day]);
+  const { rows } = await pool.query('UPDATE subscriptions SET anchor = $3, approx = false, trial_until = NULL WHERE id = $1 AND user_id = $2 RETURNING *', [req.params.id, uid, day]);
   if (!rows.length) return res.status(404).json({ error: 'Not found' });
   res.json(toClient(rows[0]));
 }));

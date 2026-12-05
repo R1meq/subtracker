@@ -6,21 +6,24 @@
   const SYM = { USD: '$', EUR: '€', UAH: '₴' };
   const CUR_NAME = { USD: 'US dollar', EUR: 'Euro', UAH: 'Hryvnia' };
   const CAT_NAME = Object.fromEntries(C.categories.map(c => [c.id, c.name])); CAT_NAME.other = 'Other';
-  // Brand logos by name: [pattern, logo text, color, category]
+  // Brand tiles by name: [pattern, fallback letters, color, category, Simple Icons slug (icons.js)]
   const BRANDS = [
-    [/youtube music/i, '♪', '#FF0000', 'music'], [/youtube/i, '▶', '#FF0000', 'streaming'], [/netflix/i, 'N', '#E50914', 'streaming'],
-    [/disney/i, 'D+', '#113CCF', 'streaming'], [/\bhbo\b|^max\b/i, 'M', '#002BE7', 'streaming'], [/prime video|amazon prime/i, 'P', '#00A8E1', 'streaming'],
-    [/megogo/i, 'M', '#7B2FF7', 'streaming'], [/sweet\.?tv/i, 'S', '#00B67A', 'streaming'], [/apple tv/i, 'tv', '#1C1C1E', 'streaming'],
-    [/spotify/i, 'S', '#1DB954', 'music'], [/apple music/i, '♪', '#FA2D55', 'music'], [/deezer/i, 'D', '#A238FF', 'music'], [/tidal/i, 'T', '#1C1C1E', 'music'],
-    [/chatgpt|openai/i, 'AI', '#10A37F', 'ai'], [/claude|anthropic/i, 'C', '#D97757', 'ai'], [/gemini/i, 'G', '#4E7CF6', 'ai'],
-    [/perplexity/i, 'P', '#20808D', 'ai'], [/midjourney/i, 'M', '#1C1C1E', 'ai'], [/copilot/i, 'C', '#6E40C9', 'ai'],
-    [/telegram/i, '✈', '#229ED9', 'communities'], [/discord/i, 'D', '#5865F2', 'communities'], [/patreon/i, 'P', '#F96854', 'communities'],
-    [/icloud/i, '☁', '#3B82F6', 'cloud'], [/google one/i, 'G', '#4285F4', 'cloud'], [/microsoft 365|office 365/i, 'M', '#D83B01', 'cloud'],
-    [/dropbox/i, 'D', '#0061FF', 'cloud'], [/notion/i, 'N', '#1C1C1E', 'cloud'], [/xbox|game pass/i, 'X', '#107C10', 'gaming'],
-    [/playstation|ps plus/i, 'P', '#0070D1', 'gaming'], [/nintendo/i, 'N', '#E60012', 'gaming'], [/apple arcade/i, 'A', '#FF3B30', 'gaming'],
-    [/ea play/i, 'EA', '#FF4747', 'gaming'], [/duolingo/i, 'D', '#58CC02', 'learning'], [/headspace/i, 'H', '#F47D31', 'learning'],
-    [/strava/i, 'S', '#FC4C02', 'learning'], [/\bcalm\b/i, 'C', '#3A7BD5', 'learning'], [/coursera/i, 'C', '#0056D2', 'learning']
+    [/youtube music/i, '♪', '#FF0000', 'music', 'youtubemusic'], [/youtube/i, '▶', '#FF0000', 'streaming', 'youtube'], [/netflix/i, 'N', '#E50914', 'streaming', 'netflix'],
+    [/disney/i, 'D+', '#113CCF', 'streaming'], [/\bhbo\b|^max\b/i, 'M', '#002BE7', 'streaming', 'max'], [/prime video|amazon prime/i, 'P', '#00A8E1', 'streaming'],
+    [/megogo/i, 'M', '#6B2BD9', 'streaming'], [/sweet\.?tv/i, 'S', '#00A86B', 'streaming'], [/apple tv/i, 'tv', '#1C1C1E', 'streaming', 'appletv'],
+    [/spotify/i, 'S', '#1DB954', 'music', 'spotify'], [/apple music/i, '♪', '#FA2D48', 'music', 'applemusic'], [/deezer/i, 'D', '#A238FF', 'music', 'deezer'], [/tidal/i, 'T', '#1C1C1E', 'music', 'tidal'],
+    [/chatgpt|openai/i, 'AI', '#10A37F', 'ai'], [/claude|anthropic/i, 'C', '#D97757', 'ai', 'claude'], [/gemini/i, 'G', '#4E7CF6', 'ai', 'googlegemini'],
+    [/perplexity/i, 'P', '#1F8A99', 'ai', 'perplexity'], [/midjourney/i, 'M', '#1C1C1E', 'ai'], [/copilot/i, 'C', '#1C1C1E', 'ai', 'githubcopilot'],
+    [/telegram/i, '✈', '#229ED9', 'communities', 'telegram'], [/discord/i, 'D', '#5865F2', 'communities', 'discord'], [/patreon/i, 'P', '#1C1C1E', 'communities', 'patreon'],
+    [/icloud/i, '☁', '#3693F3', 'cloud', 'icloud'], [/google one/i, 'G', '#4285F4', 'cloud'], [/microsoft 365|office 365/i, 'M', '#D83B01', 'cloud'],
+    [/dropbox/i, 'D', '#0061FF', 'cloud', 'dropbox'], [/notion/i, 'N', '#1C1C1E', 'cloud', 'notion'], [/xbox|game pass/i, 'X', '#107C10', 'gaming'],
+    [/playstation|ps plus/i, 'P', '#0070D1', 'gaming', 'playstation'], [/nintendo/i, 'N', '#E60012', 'gaming'], [/apple arcade/i, 'A', '#FF3B30', 'gaming', 'applearcade'],
+    [/ea play/i, 'EA', '#FF4747', 'gaming', 'ea'], [/duolingo/i, 'D', '#58CC02', 'learning', 'duolingo'], [/headspace/i, 'H', '#F47D31', 'learning', 'headspace'],
+    [/strava/i, 'S', '#FC4C02', 'learning', 'strava'], [/\bcalm\b/i, 'C', '#3A7BD5', 'learning'], [/coursera/i, 'C', '#0056D2', 'learning', 'coursera']
   ];
+  // Category colors: muted, harmonious with the green accent
+  const CAT_COLOR = { ai: '#3F6FB5', streaming: '#C2453A', music: '#2E8B57', communities: '#2A8CB0', cloud: '#7A8CA3', gaming: '#7A5BA6', learning: '#C9892B', other: '#9A958B' };
+  const catColor = id => CAT_COLOR[id] || ['#A0623C', '#5E8C6A', '#8A6E9E', '#B07A2A', '#4F7F8C'][[...String(id)].reduce((a, c) => a + c.charCodeAt(0), 0) % 5];
   const ORDER = ['home', 'subs', 'groups', 'me'];
   const ICON = {
     plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
@@ -79,6 +82,15 @@
     let m = url.match(/^\/api\/subscriptions\/([^/]+)\/paid$/);
     if (m && method === 'PUT') { const s = mineList().find(x => x.id === m[1]); if (!s) throw new Error('Not found'); s.paid = (body.paid || []).filter(p => s.people.includes(p)); db.write('subs', all); return s; }
     m = url.match(/^\/api\/subscriptions\/([^/]+)$/);
+    if (m && method === 'PUT') {
+      const list = mineList(), i = list.findIndex(x => x.id === m[1]); if (i < 0) throw new Error('Not found');
+      if (!String(body.name || '').trim() || !(Number(body.amount) > 0)) throw new Error('Check the name and price');
+      const people = Array.isArray(body.people) && body.people.length >= 2 ? body.people : undefined, old = list[i];
+      list[i] = { id: old.id, name: String(body.name).trim().slice(0, 80), amount: Number(body.amount), cur: body.currency || 'USD', day: body.day,
+        trial: body.trial || null, shared: !!people, people, paid: people ? (body.paid || [people[0]]).filter(p => people.includes(p)) : undefined, pay: body.pay || '',
+        period: body.period || 1, unit: body.unit || 'month', category: body.category || null, approx: !!body.approx, start: body.anchor || old.start };
+      all[uid] = list; db.write('subs', all); return list[i];
+    }
     if (m && method === 'DELETE') { all[uid] = mineList().filter(x => x.id !== m[1]); db.write('subs', all); return null; }
     if (url === '/api/test-results' && method === 'POST') { const r = db.read('results', []); r.push({ participant: body.participant, seconds: body.seconds, subs_count: body.count, useful: body.useful, surprise: body.surprise, would_use: body.would, note: body.note }); db.write('results', r); return { id: r.length }; }
     if (url === '/api/test-results' && method === 'GET') return db.read('results', []);
@@ -127,7 +139,10 @@
   const brand = n => { const b = brandOf(n); if (b) return [b[1], b[2]]; const h = [...n].reduce((a, c) => a + c.charCodeAt(0), 0); return [(n.trim()[0] || '?').toUpperCase(), PALETTE[h % PALETTE.length]]; };
   const catId = s => s.category || (brandOf(s.name) || [])[3] || 'other';
   const catName = s => { const c = catId(s); return CAT_NAME[c] || c; };
-  const logo = n => { const [t, c] = brand(n); return `<div class="logo" style="background:${c}">${esc(t)}</div>`; };
+  const logo = n => {
+    const [t, c] = brand(n), b = brandOf(n), ic = b && b[4] && window.ICONS && window.ICONS[b[4]];
+    return `<div class="logo" style="background:${c}">${ic ? `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ic[1]}"/></svg>` : esc(t)}</div>`;
+  };
   const plural = (n, one, many) => n === 1 ? one : many;
   const midnight = d => { d = new Date(d); d.setHours(0, 0, 0, 0); return d; };
   const addMonths = (a, m) => { const y = a.getFullYear(), mo = a.getMonth() + m; return new Date(y, mo, Math.min(a.getDate(), new Date(y, mo + 1, 0).getDate())); };
@@ -231,13 +246,22 @@
   }
 
   function touch() { if (test.active && !test.start) { test.start = Date.now(); timer = setInterval(() => { if (tab === 'me') renderTestClock(); }, 500); } }
+  const payload = s => ({ name: s.name, amount: s.amount, currency: s.cur, day: parseDay(s.trial || s.anchor).getDate(), period: s.period || 1,
+    unit: s.unit || 'month', anchor: s.anchor || null, approx: !!s.approx && !s.trial, trial: s.trial || null,
+    category: s.category || (brandOf(s.name) || [])[3] || null, people: s.people, paid: s.paid, pay: s.pay });
+  async function save(old, s, btn) {
+    btn.disabled = true;
+    try {
+      const upd = await api('PUT', `/api/subscriptions/${old.id}`, payload(s));
+      subs = subs.map(x => x.id === old.id ? upd : x);
+      closeSheet(); toast(upd.name, `Saved. ${upd.trial && daysTo(upd.trial) >= 0 ? `Free trial until ${dstr(parseDay(upd.trial))}` : `Next payment ${upd.approx ? 'around ' : ''}${dstr(next(upd).date)}`}.`); render();
+    } catch (e) { btn.disabled = false; toast(old.name, e.message); }
+  }
   async function add(s, btn) {
     touch();
     if (btn) btn.disabled = true;
     try {
-      const saved = await api('POST', '/api/subscriptions', { name: s.name, amount: s.amount, currency: s.cur, day: parseDay(s.trial || s.anchor).getDate(), period: s.period || 1,
-        unit: s.unit || 'month', anchor: s.anchor || null, approx: !!s.approx && !s.trial, trial: s.trial || null,
-        category: s.category || (brandOf(s.name) || [])[3] || null, people: s.people, paid: s.paid, pay: s.pay });
+      const saved = await api('POST', '/api/subscriptions', payload(s));
       subs.push(saved);
       if (test.active) { test.added++; if (test.added >= 3 && !test.doneAt) { test.doneAt = Date.now(); clearInterval(timer); } }
       closeSheet(); const nc = next(saved);
@@ -274,17 +298,22 @@
       const td = daysTo(s.trial); if (td !== null && td >= 0 && td <= 3) notes.push([ICON.clock, `${s.name} trial ends ${when(td)}`, `Then ${money(s.amount, s.cur)} per ${per(s.period || 1, s.unit)}. Cancel if you don't need it.`]);
       else { const d = next(s).days; if (d <= 3) notes.push([ICON.bell, `${s.name} renews ${when(d)}`, `${money(s.amount, s.cur)}${s.shared ? ` · your share ${bm(mine(s))}` : ''}`]); }
     });
-    const bycat = {}; subs.forEach(s => { bycat[catName(s)] = (bycat[catName(s)] || 0) + mine(s); }); const maxc = Math.max(1e-9, ...Object.values(bycat));
+    const groups = {}; subs.forEach(s => { (groups[catId(s)] = groups[catId(s)] || []).push(s); });
+    const cats = Object.entries(groups).map(([id, list]) => [id, list.sort((a, b) => mine(b) - mine(a)), list.reduce((a, s) => a + mine(s), 0)]).sort((a, b) => b[2] - a[2]);
+    const maxc = Math.max(1e-9, ...cats.map(c => c[2]));
     const n = subs.length, today = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
     return `<div><div class="eyebrow">${today}</div><h1 class="large">Overview</h1></div>
       <section class="summary"><div><div class="eyebrow">You pay every month</div>
         <div class="total"><b>${bm(total, true)}</b><span>/ month</span></div></div>
+        ${n ? `<div class="stack" aria-hidden="true">${cats.map(([id, , v]) => `<i style="flex:${v.toFixed(4)};background:${catColor(id)}"></i>`).join('')}</div>` : ''}
         <div class="kpis"><div class="kpi"><b>${BASE === 'UAH' ? bm(total * 12) : money(Math.round(total * 12 / RATE[BASE]), BASE)}</b><span>per year</span></div><div class="kpi"><b>${n}</b><span>${plural(n, 'subscription', 'subscriptions')}</span></div><div class="kpi"><b>${subs.filter(s => s.shared).length}</b><span>shared</span></div></div></section>
       ${!n ? empty(ICON.plus, 'Start with your first subscription', 'Just type “Claude Pro” or “Netflix”, the typical price for your region is filled in. Or pick a service from the list.', 'Add subscription') : `<div class="home-grid"><div style="display:grid;gap:22px">
         ${notes.length ? `<div><div class="section-title"><h3>Reminders</h3></div><div class="list">${notes.slice(0, 3).map(a => `<div class="notice"><div class="dot">${a[0]}</div><div><b>${esc(a[1])}</b><span>${esc(a[2])}</span></div></div>`).join('')}</div></div>` : ''}
         <div><div class="section-title"><h3>Upcoming payments</h3><button class="link" data-go="subs" type="button">See all</button></div>
         <div class="list">${up.map(rowHTML).join('')}</div></div></div>
-        <div><div class="section-title"><h3>By category</h3></div><div class="list cats">${Object.entries(bycat).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<div class="cat"><span>${esc(k)}</span><div class="track"><i style="width:${v / maxc * 100}%"></i></div><span class="v">${bm(v)}</span></div>`).join('')}</div></div>
+        <div><div class="section-title"><h3>By category</h3><span class="hint">tap to see what's inside</span></div><div class="list">${cats.map(([id, list, v]) => `<div class="catrow" data-catrow="${esc(id)}">
+          <button class="cathead" type="button" aria-expanded="false"><span class="cdot" style="background:${catColor(id)}"></span><span class="cname">${esc(CAT_NAME[id] || id)}<span class="ccount">${list.length}</span></span><span class="v">${bm(v)}</span><span class="chev">${ICON.chev}</span><span class="track"><i style="width:${v / maxc * 100}%;background:${catColor(id)}"></i></span></button>
+          <div class="catdetail"><div>${list.map(s => `<button class="mini" type="button" data-id="${s.id}">${logo(s.name)}<span class="nm">${esc(s.name)}</span><span class="v">${bm(mine(s))}/mo</span></button>`).join('')}</div></div></div>`).join('')}</div></div>
       </div>`}`;
   }
   function viewSubs() {
@@ -353,7 +382,8 @@
     document.querySelectorAll('.tab').forEach(b => { const on = b.dataset.tab === tab; b.classList.toggle('on', on); b.setAttribute('aria-current', on ? 'page' : 'false'); });
     v.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
     v.querySelectorAll('[data-add]').forEach(b => b.onclick = () => openSheet());
-    v.querySelectorAll('.row[data-id]').forEach(el => el.onclick = () => manage(el.dataset.id));
+    v.querySelectorAll('.row[data-id], .mini[data-id]').forEach(el => el.onclick = () => manage(el.dataset.id));
+    v.querySelectorAll('.cathead').forEach(h => h.onclick = () => { const r = h.parentElement, open = !r.classList.contains('open'); r.classList.toggle('open', open); h.setAttribute('aria-expanded', open); });
     v.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => {
       try { navigator.clipboard.writeText(b.dataset.copy).then(() => { b.textContent = 'Copied'; }, () => {}); } catch (e) {}
       toast('Groups', 'Message with the share and payment link copied. Paste it into your group chat.');
@@ -428,9 +458,10 @@
     const td = daysTo(s.trial);
     showSheet(`<div class="ghead">${logo(s.name)}<div class="mid"><b>${esc(s.name)}</b><div class="small muted">${money(s.amount, s.cur)} ${every(s.period || 1, s.unit)} · ${esc(catName(s))} · ${td !== null && td >= 0 ? `trial until ${dstr(parseDay(s.trial))}` : `next ${ds(s)}`}</div></div></div>
       ${s.approx ? '<div class="hint">The date is approximate. When the real charge comes, tap “Charged today” and reminders will use the exact date.</div>' : ''}
+      <button class="btn" id="edT" type="button">Edit price, plan or dates</button>
       <button class="btn tinted" id="chT" type="button">Charged today</button>
-      <button class="btn danger" id="delY" type="button">Remove subscription</button><button class="btn plain" id="delN" type="button">Cancel</button>`, 'Manage subscription');
-    $('delN').onclick = closeSheet;
+      <button class="btn plain" id="delY" type="button" style="color:var(--danger)">Remove subscription</button>`, 'Manage subscription');
+    $('edT').onclick = () => openEdit(s);
     $('chT').onclick = async () => {
       try { Object.assign(s, await api('PUT', `/api/subscriptions/${id}/anchor`, { date: daysAgo(0) })); } catch (e) { return; }
       closeSheet(); toast(s.name, `Got it. Next payment ${dstr(next(s).date)}, we'll remind you 3 days before.`); render();
@@ -441,7 +472,7 @@
     };
   }
 
-  // ---------- add sheet ----------
+  // ---------- add / edit sheet ----------
   let pickedCat = 'ai';
   const allCats = () => C.categories.map(c => [c.id, c.name]).concat(myCats.map(n => [n, n]));
   function svcList(id) {
@@ -450,10 +481,117 @@
       const ps = plansFor(svc), tags = [];
       if (ps.some(x => x.p.tag === 'student')) tags.push('student plan');
       if (ps.some(x => x.p.trial)) tags.push('free trial');
-      const meta = svc.custom ? svc.hint : (ps.length > 1 ? `${ps.length} plans · from ` : '') + priceText(ps.slice().sort((a, b) => (a.price.amount || 0) - (b.price.amount || 0))[0]) + (tags.length ? ' · ' + tags.join(', ') : '');
+      const priced = ps.filter(x => x.price.amount != null), monthlyOnly = priced.filter(x => !x.p.per || x.p.per === 1);
+      const known = (monthlyOnly.length ? monthlyOnly : priced).sort((a, b) => monthly(a.price.amount, a.price.cur, a.p.per) - monthly(b.price.amount, b.price.cur, b.p.per));
+      const meta = svc.custom ? svc.hint : (ps.length > 1 && known.length ? `${ps.length} plans · from ` : '') + priceText(known[0] || ps[0]) + (tags.length ? ' · ' + tags.join(', ') : '');
       return `<button class="row" type="button" data-svc="${i}">${logo(svc.name)}<div class="mid"><div class="nm">${esc(svc.name)}</div><div class="meta">${esc(meta)}</div></div><span class="muted">${ICON.chev}</span></button>`;
     }).join('') : '';
     return rows + `<button class="row" type="button" data-svc="custom"><div class="logo" style="background:var(--fill);color:var(--accent)">${ICON.plus}</div><div class="mid"><div class="nm">Something else</div><div class="meta">${cat ? 'any service with your own price' : `add to “${esc(id)}”`}</div></div><span class="muted">${ICON.chev}</span></button>`;
+  }
+  const formHTML = edit => `<form id="f" ${edit ? '' : 'hidden'} style="display:grid;gap:14px">
+        ${edit ? '' : '<div class="section-title" style="margin:6px 0 0"><h3>Details</h3></div>'}
+        <label for="fN">Name<input id="fN" required autocomplete="off"></label>
+        <div id="planBox" hidden><div class="flabel">Plan</div><div class="chips wrap" id="plans"></div></div>
+        <div class="grid2"><label for="fA">Price<input id="fA" inputmode="decimal" required placeholder="0.00"></label><label for="fC">Currency<select id="fC"><option value="USD">$ US dollar</option><option value="EUR">€ Euro</option><option value="UAH">₴ Hryvnia</option></select></label></div>
+        <label for="fR">How often<select id="fR"><option value="w1">Every week</option><option value="w2">Every 2 weeks</option><option value="m1">Every month</option><option value="m3">Every 3 months</option><option value="m6">Every 6 months</option><option value="m12">Every year</option></select></label>
+        <div><div class="flabel">Free trial</div><div class="chips wrap" id="tr"></div></div>
+        <div id="lpBox"><div class="flabel">Last payment</div><div class="chips wrap" id="lp"></div>
+          <input id="fT" type="date" hidden max="${daysAgo(0)}" aria-label="Last payment date" style="margin-top:10px"></div>
+        <div class="hint" id="nx"></div>
+        <div class="grid2"><label for="fK">Category<select id="fK"></select></label><label for="fKn" id="fKnL" hidden>New category<input id="fKn" placeholder="e.g. Sport" maxlength="30"></label></div>
+        <label class="check" for="fS"><input id="fS" type="checkbox"> Split with friends</label>
+        <div class="grid2" id="sf" hidden><label for="fP">People<input id="fP" type="number" min="2" max="10" value="4"></label><label for="fL">Payment link<input id="fL" placeholder="paypal.me/..."></label></div>
+        <button class="btn" id="fB" type="submit">${edit ? 'Save changes' : 'Save'}</button></form>`;
+
+  // Form logic shared by "add" and "edit". edit = the subscription being edited, or null.
+  function bindForm(edit) {
+    const TR = [['0', 'No trial'], ['7', '7 days'], ['14', '14 days'], ['30', '1 month'], ['90', '3 months']];
+    const LP = [['0', 'Today'], ['7', '~1 week ago'], ['14', '~2 weeks ago'], ['na', 'Not sure'], ['pick', 'Pick a date']];
+    const trialLeft = edit && edit.trial && daysTo(edit.trial) >= 0 ? edit.trial : null;
+    let tr = trialLeft ? 'keep' : '0', lp = edit ? 'keep' : '0';
+    const chipHTML = (attr, cur) => ([v, l]) => `<button class="chip ${v === cur ? 'on' : ''}" type="button" data-${attr}="${v}">${esc(l)}</button>`;
+    $('tr').innerHTML = (trialLeft ? [['keep', `Until ${dstr(parseDay(trialLeft))}`]] : []).concat(TR).map(chipHTML('tr', tr)).join('');
+    $('lp').innerHTML = (edit ? [['keep', `Keep (next ${ds(edit)})`]] : []).concat(LP).map(chipHTML('lp', lp)).join('');
+    const billing = () => { const v = $('fR').value; return { unit: v[0] === 'w' ? 'week' : 'month', period: +v.slice(1) }; };
+    const lastPay = () => lp === 'keep' ? { anchor: isoDay(parseDay(edit.start)), approx: !!edit.approx }
+      : lp === 'pick' ? { anchor: $('fT').value || null, approx: !$('fT').value } : lp === 'na' ? { anchor: null, approx: true } : { anchor: daysAgo(+lp), approx: lp !== '0' };
+    const trialEnd = () => tr === 'keep' ? trialLeft : +tr ? daysAgo(-tr) : null;
+    const nextHint = () => {
+      const b = billing(), l = lastPay(), t = trialEnd();
+      $('lpBox').hidden = !!t;
+      $('nx').textContent = t ? `Free until ${dstr(parseDay(t))}, then the first payment. We'll remind you 3 days before.`
+        : `Next payment: ${l.approx ? 'about ' : ''}${dstr(next({ ...b, start: l.anchor }).date)}${l.approx ? '. You can fix it later with “Charged today”.' : ''}`;
+    };
+    const setChip = (attr, val) => document.querySelectorAll(`[data-${attr}]`).forEach(x => x.classList.toggle('on', x.dataset[attr] === val));
+    document.querySelectorAll('[data-lp]').forEach(b => b.onclick = () => { lp = b.dataset.lp; setChip('lp', lp); $('fT').hidden = lp !== 'pick'; if (lp === 'pick') $('fT').focus(); nextHint(); });
+    document.querySelectorAll('[data-tr]').forEach(b => b.onclick = () => { tr = b.dataset.tr; setChip('tr', tr); nextHint(); });
+    $('fR').onchange = nextHint; $('fT').onchange = nextHint;
+    const drawCatSelect = sel => {
+      const opts = allCats().concat([['other', 'Other']]);
+      if (sel && sel !== '__new' && !opts.some(o => o[0] === sel)) opts.push([sel, sel]);   // custom category from another device
+      $('fK').innerHTML = opts.map(([id, n]) => `<option value="${esc(id)}">${esc(n)}</option>`).join('') + '<option value="__new">+ New category…</option>';
+      $('fK').value = sel || 'other'; $('fKnL').hidden = sel !== '__new';
+    };
+    $('fK').onchange = () => { $('fKnL').hidden = $('fK').value !== '__new'; if ($('fK').value === '__new') $('fKn').focus(); };
+    $('fS').onchange = () => { $('sf').hidden = !$('fS').checked; };
+    const setPeriod = (unit, n) => { const v = (unit === 'week' ? 'w' : 'm') + (n || 1); if (![...$('fR').options].some(o => o.value === v)) $('fR').add(new Option(every(n, unit), v)); $('fR').value = v; };
+
+    function openForm(svc, cat) {
+      const f = $('f'); f.hidden = false;
+      const ps = svc && !svc.custom ? plansFor(svc) : [];
+      const applyPlan = x => {
+        $('fN').value = planName(svc, x.p); $('fA').value = x.price.amount ?? ''; $('fC').value = x.price.cur; setPeriod('month', x.p.per || 1);
+        tr = String(x.p.trial || 0); setChip('tr', tr); nextHint();
+        if (x.price.amount == null) setTimeout(() => $('fA').focus({ preventScroll: true }), 50);
+      };
+      $('planBox').hidden = ps.length < 2;
+      $('plans').innerHTML = ps.map((x, i) => `<button class="chip" type="button" data-plan="${i}">${esc(planLabel(x.p))}${x.p.tag === 'student' ? ' 🎓' : ''} · ${x.price.amount == null ? 'your price' : money(x.price.amount, x.price.cur)}</button>`).join('');
+      $('plans').querySelectorAll('[data-plan]').forEach(b => b.onclick = () => { $('plans').querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === b)); applyPlan(ps[+b.dataset.plan]); });
+      drawCatSelect(C.categories.some(c => c.id === cat) || myCats.includes(cat) || cat === '__new' ? cat : 'other');
+      lp = '0'; setChip('lp', lp); $('fT').hidden = true;
+      if (ps.length) { const d = defPlan(ps); $('plans').querySelector(`[data-plan="${ps.indexOf(d)}"]`)?.classList.add('on'); applyPlan(d); }
+      else {
+        $('fN').value = svc ? svc.name : ''; $('fA').value = ''; $('fC').value = BASE; setPeriod('month', 1); tr = '0'; setChip('tr', tr); nextHint();
+        $('fN').placeholder = svc && /channel|server/i.test(svc.name) ? `e.g. ${svc.name.split(' ')[0]} channel name` : 'Service name';
+      }
+      f.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      const target = cat === '__new' ? $('fKn') : !svc || svc.custom ? $('fN') : $('fA');
+      setTimeout(() => { target.focus({ preventScroll: true }); if (target === $('fN') && target.value) target.setSelectionRange(target.value.length, target.value.length); }, 350);
+    }
+    function fill(s) {
+      $('fN').value = s.name; $('fA').value = s.amount; $('fC').value = s.cur; setPeriod(s.unit, s.period || 1);
+      drawCatSelect(catId(s));
+      if (s.shared) { $('fS').checked = true; $('sf').hidden = false; $('fP').value = cnt(s); $('fL').value = s.pay || ''; }
+      nextHint();
+    }
+
+    $('f').onsubmit = e => {
+      e.preventDefault(); const a = parseFloat(String($('fA').value).replace(',', '.')); const nm = prettyName($('fN').value);
+      if (!nm || !(a > 0)) { (nm ? $('fA') : $('fN')).focus(); return; }
+      let category = $('fK').value;
+      if (category === '__new') {
+        category = $('fKn').value.trim().replace(/\s+/g, ' ').slice(0, 30);
+        if (!category) { $('fKn').focus(); return; }
+        const builtIn = C.categories.find(c => c.name.toLowerCase() === category.toLowerCase());
+        if (builtIn) category = builtIn.id;
+        else if (!myCats.some(c => c.toLowerCase() === category.toLowerCase())) { myCats.push(category); ls.set('cats', JSON.stringify(myCats)); }
+      }
+      const bl = billing(), lpay = lastPay(), t = trialEnd();
+      const n = $('fS').checked ? Math.min(10, Math.max(2, parseInt($('fP').value, 10) || 2)) : 0;
+      // Keep friends' names and payment marks when the group size did not change
+      const people = !n ? undefined : edit && edit.people && edit.people.length === n ? edit.people : Array.from({ length: n }, (_, i) => edit && edit.people && edit.people[i] || (i ? `Friend ${i}` : 'Me'));
+      const paid = people ? ((edit && edit.paid) || [people[0]]).filter(p => people.includes(p)) : undefined;
+      const data = { name: nm, amount: a, cur: $('fC').value, period: bl.period, unit: bl.unit, anchor: t ? null : lpay.anchor, approx: t ? false : lpay.approx, trial: t,
+        category, shared: !!n, people, paid, pay: $('fL').value.trim() };
+      if (edit) save(edit, data, $('fB')); else add(data, $('fB'));
+    };
+    nextHint();
+    return { openForm, fill };
+  }
+
+  function openEdit(s) {
+    showSheet(`<h3>Edit subscription</h3>${formHTML(true)}`, 'Edit subscription');
+    bindForm(s).fill(s);
   }
   function openSheet() {
     touch();
@@ -465,20 +603,8 @@
       <div class="section-title" style="margin:6px 0 0"><h3>Or pick a service</h3><span class="hint">prices for ${C.regions[region].name}</span></div>
       <div class="chips" id="catChips"></div>
       <div class="list" id="svc"></div>
-      <form id="f" hidden style="display:grid;gap:14px">
-        <div class="section-title" style="margin:6px 0 0"><h3>Details</h3></div>
-        <label for="fN">Name<input id="fN" required autocomplete="off"></label>
-        <div id="planBox" hidden><div class="flabel">Plan</div><div class="chips wrap" id="plans"></div></div>
-        <div class="grid2"><label for="fA">Price<input id="fA" inputmode="decimal" required placeholder="0.00"></label><label for="fC">Currency<select id="fC"><option value="USD">$ US dollar</option><option value="EUR">€ Euro</option><option value="UAH">₴ Hryvnia</option></select></label></div>
-        <label for="fR">How often<select id="fR"><option value="w1">Every week</option><option value="m1">Every month</option><option value="m3">Every 3 months</option><option value="m6">Every 6 months</option><option value="m12">Every year</option></select></label>
-        <div><div class="flabel">Free trial</div><div class="chips wrap" id="tr">${[['0', 'No trial'], ['7', '7 days'], ['14', '14 days'], ['30', '1 month'], ['90', '3 months']].map((c, i) => `<button class="chip ${i ? '' : 'on'}" type="button" data-tr="${c[0]}">${c[1]}</button>`).join('')}</div></div>
-        <div id="lpBox"><div class="flabel">Last payment</div><div class="chips wrap" id="lp">${[['0', 'Today'], ['7', '~1 week ago'], ['14', '~2 weeks ago'], ['na', 'Not sure'], ['pick', 'Pick a date']].map((c, i) => `<button class="chip ${i ? '' : 'on'}" type="button" data-lp="${c[0]}">${c[1]}</button>`).join('')}</div>
-          <input id="fT" type="date" hidden max="${daysAgo(0)}" aria-label="Last payment date" style="margin-top:10px"></div>
-        <div class="hint" id="nx"></div>
-        <div class="grid2"><label for="fK">Category<select id="fK"></select></label><label for="fKn" id="fKnL" hidden>New category<input id="fKn" placeholder="e.g. Sport" maxlength="30"></label></div>
-        <label class="check" for="fS"><input id="fS" type="checkbox"> Split with friends</label>
-        <div class="grid2" id="sf" hidden><label for="fP">People<input id="fP" type="number" min="2" max="10" value="4"></label><label for="fL">Payment link<input id="fL" placeholder="paypal.me/..."></label></div>
-        <button class="btn" id="fB" type="submit">Save</button></form>`, 'Add subscription');
+      ${formHTML(false)}`, 'Add subscription');
+    const F = bindForm(null);
     const q = $('q'); setTimeout(() => q.focus(), 60);
     const DEF_HINT = 'A service name is enough, the typical price is filled in. Or add your own price and “every 3 months”.';
     const preview = () => {
@@ -495,87 +621,22 @@
     q.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('qb').click(); } };
 
     // Category chips and service list
-    const drawCats = () => {
-      $('catChips').innerHTML = allCats().map(([id, n]) => `<button class="chip ${id === pickedCat ? 'on' : ''}" type="button" data-cat="${esc(id)}">${esc(n)}</button>`).join('') + '<button class="chip add" type="button" data-cat="__new">+ New category</button>';
-      document.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => {
-        if (b.dataset.cat === '__new') { openForm(null, '__new'); return; }
-        pickedCat = b.dataset.cat;
-        document.querySelectorAll('[data-cat]').forEach(x => x.classList.toggle('on', x === b));
-        drawSvc(true);
-      });
-    };
     const drawSvc = anim => {
       const l = $('svc'); l.innerHTML = svcList(pickedCat);
       if (anim) { l.classList.remove('fade'); void l.offsetWidth; l.classList.add('fade'); }
       l.querySelectorAll('[data-svc]').forEach(b => b.onclick = () => {
         const cat = C.categories.find(x => x.id === pickedCat);
-        openForm(b.dataset.svc === 'custom' || !cat ? null : servicesFor(cat)[+b.dataset.svc], pickedCat);
+        F.openForm(b.dataset.svc === 'custom' || !cat ? null : servicesFor(cat)[+b.dataset.svc], pickedCat);
       });
     };
-    const drawCatSelect = sel => {
-      $('fK').innerHTML = allCats().concat([['other', 'Other']]).map(([id, n]) => `<option value="${esc(id)}">${esc(n)}</option>`).join('') + '<option value="__new">+ New category…</option>';
-      $('fK').value = sel; $('fKnL').hidden = sel !== '__new';
-    };
-    $('fK').onchange = () => { $('fKnL').hidden = $('fK').value !== '__new'; if ($('fK').value === '__new') $('fKn').focus(); };
-
-    // Form state: billing, free trial, last payment
-    let lp = '0', tr = '0';
-    const billing = () => { const v = $('fR').value; return { unit: v[0] === 'w' ? 'week' : 'month', period: +v.slice(1) }; };
-    const lastPay = () => lp === 'pick' ? { anchor: $('fT').value || null, approx: !$('fT').value } : lp === 'na' ? { anchor: null, approx: true } : { anchor: daysAgo(+lp), approx: lp !== '0' };
-    const trialEnd = () => +tr ? daysAgo(-tr) : null;
-    const nextHint = () => {
-      const b = billing(), l = lastPay(), t = trialEnd();
-      $('lpBox').hidden = !!t;
-      $('nx').textContent = t ? `Free until ${dstr(parseDay(t))}, then the first payment. We'll remind you 3 days before.`
-        : `Next payment: ${l.approx ? 'about ' : ''}${dstr(next({ ...b, start: l.anchor }).date)}${l.approx ? '. You can fix it later with “Charged today”.' : ''}`;
-    };
-    const setChip = (attr, val) => document.querySelectorAll(`[data-${attr}]`).forEach(x => x.classList.toggle('on', x.dataset[attr] === val));
-    document.querySelectorAll('[data-lp]').forEach(b => b.onclick = () => { lp = b.dataset.lp; setChip('lp', lp); $('fT').hidden = lp !== 'pick'; if (lp === 'pick') $('fT').focus(); nextHint(); });
-    document.querySelectorAll('[data-tr]').forEach(b => b.onclick = () => { tr = b.dataset.tr; setChip('tr', tr); nextHint(); });
-    $('fR').onchange = nextHint; $('fT').onchange = nextHint;
-
-    function openForm(svc, cat) {
-      const f = $('f'); f.hidden = false;
-      const ps = svc && !svc.custom ? plansFor(svc) : [];
-      const applyPlan = x => {
-        $('fN').value = planName(svc, x.p); $('fA').value = x.price.amount ?? ''; $('fC').value = x.price.cur; $('fR').value = 'm' + (x.p.per || 1);
-        tr = String(x.p.trial || 0); setChip('tr', tr); nextHint();
-        if (x.price.amount == null) setTimeout(() => $('fA').focus({ preventScroll: true }), 50);
-      };
-      $('planBox').hidden = ps.length < 2;
-      $('plans').innerHTML = ps.map((x, i) => `<button class="chip" type="button" data-plan="${i}">${esc(planLabel(x.p))}${x.p.tag === 'student' ? ' 🎓' : ''} · ${x.price.amount == null ? '?' : money(x.price.amount, x.price.cur)}</button>`).join('');
-      $('plans').querySelectorAll('[data-plan]').forEach(b => b.onclick = () => { $('plans').querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === b)); applyPlan(ps[+b.dataset.plan]); });
-      drawCatSelect(C.categories.some(c => c.id === cat) || myCats.includes(cat) || cat === '__new' ? cat : 'other');
-      lp = '0'; setChip('lp', lp); $('fT').hidden = true;
-      if (ps.length) { const d = defPlan(ps); $('plans').querySelector(`[data-plan="${ps.indexOf(d)}"]`)?.classList.add('on'); applyPlan(d); }
-      else {
-        $('fN').value = svc ? svc.name : ''; $('fA').value = ''; $('fC').value = BASE === 'UAH' ? 'UAH' : BASE; $('fR').value = 'm1'; tr = '0'; setChip('tr', tr); nextHint();
-        $('fN').placeholder = svc && /channel|server/i.test(svc.name) ? `e.g. ${svc.name.split(' ')[0]} channel name` : 'Service name';
-      }
-      f.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      const target = cat === '__new' ? $('fKn') : !svc || svc.custom ? $('fN') : $('fA');
-      setTimeout(() => { target.focus({ preventScroll: true }); if (target === $('fN') && target.value) target.setSelectionRange(target.value.length, target.value.length); }, 350);
-    }
-
-    drawCats(); drawSvc(false);
-    $('fS').onchange = () => { $('sf').hidden = !$('fS').checked; };
-    $('f').onsubmit = e => {
-      e.preventDefault(); const a = parseFloat(String($('fA').value).replace(',', '.')); const nm = prettyName($('fN').value);
-      if (!nm || !(a > 0)) { (nm ? $('fA') : $('fN')).focus(); return; }
-      let category = $('fK').value;
-      if (category === '__new') {
-        category = $('fKn').value.trim().replace(/\s+/g, ' ').slice(0, 30);
-        if (!category) { $('fKn').focus(); return; }
-        const builtIn = C.categories.find(c => c.name.toLowerCase() === category.toLowerCase());
-        if (builtIn) category = builtIn.id;
-        else if (!myCats.some(c => c.toLowerCase() === category.toLowerCase())) { myCats.push(category); ls.set('cats', JSON.stringify(myCats)); }
-      }
-      const bl = billing(), lpay = lastPay(), t = trialEnd();
-      const n = $('fS').checked ? Math.max(2, parseInt($('fP').value, 10) || 2) : 0;
-      const people = n ? Array.from({ length: n }, (_, i) => i ? `Friend ${i}` : 'Me') : undefined;
-      add({ name: nm, amount: a, cur: $('fC').value, period: bl.period, unit: bl.unit, anchor: t ? null : lpay.anchor, approx: t ? false : lpay.approx, trial: t,
-        category: category === 'other' ? 'other' : category, shared: !!n, people, paid: n ? ['Me'] : undefined, pay: $('fL').value.trim() }, $('fB'));
-    };
+    $('catChips').innerHTML = allCats().map(([id, n]) => `<button class="chip ${id === pickedCat ? 'on' : ''}" type="button" data-cat="${esc(id)}">${esc(n)}</button>`).join('') + '<button class="chip add" type="button" data-cat="__new">+ New category</button>';
+    document.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => {
+      if (b.dataset.cat === '__new') { F.openForm(null, '__new'); return; }
+      pickedCat = b.dataset.cat;
+      document.querySelectorAll('[data-cat]').forEach(x => x.classList.toggle('on', x === b));
+      drawSvc(true);
+    });
+    drawSvc(false);
   }
 
   document.querySelectorAll('.tab').forEach(b => b.onclick = () => go(b.dataset.tab));
