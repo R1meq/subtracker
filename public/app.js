@@ -2,17 +2,40 @@
 (function () {
   const RATE = { USD: 1, EUR: 1.17, UAH: 1 / 42 };
   const SYM = { USD: '$', EUR: '€', UAH: '₴' };
-  const BRANDS = { netflix: ['N', '#E50914'], youtube: ['▶', '#FF0000'], spotify: ['S', '#1DB954'], chatgpt: ['AI', '#10A37F'],
-    icloud: ['☁', '#3B82F6'], 'apple music': ['♪', '#FA2D55'], disney: ['D+', '#113CCF'], 'google one': ['G', '#4285F4'], duolingo: ['D', '#58CC02'] };
-  const CAT = { netflix: 'Video', youtube: 'Video', disney: 'Video', spotify: 'Music', 'apple music': 'Music', chatgpt: 'AI', icloud: 'Cloud', 'google one': 'Cloud', duolingo: 'Learning' };
-  const POPULAR = [['Netflix', 15.49, 'USD'], ['YouTube Premium', 13.99, 'USD'], ['Spotify', 11.99, 'USD'], ['ChatGPT Plus', 20, 'USD'],
-    ['iCloud+', 0.99, 'USD'], ['Apple Music', 10.99, 'USD'], ['Disney+', 9.99, 'USD'], ['Duolingo', 6.99, 'USD']];
+
+  // Service catalog: top services per category with typical monthly price in USD ([name, price, period in months]).
+  const CATALOG = [
+    { id: 'ai', name: 'AI', items: [['ChatGPT Plus', 20], ['Claude Pro', 20], ['Gemini', 19.99], ['Perplexity Pro', 20], ['Midjourney', 10]] },
+    { id: 'streaming', name: 'Streaming', items: [['Netflix', 17.99], ['YouTube Premium', 13.99], ['Disney+', 9.99], ['Max', 9.99], ['Prime Video', 8.99]] },
+    { id: 'music', name: 'Music', items: [['Spotify', 11.99], ['Apple Music', 10.99], ['YouTube Music', 10.99], ['Deezer', 11.99], ['Tidal', 10.99]] },
+    { id: 'communities', name: 'Communities', items: [['Telegram Premium', 4.99], ['Discord Nitro', 9.99], ['Telegram channel', null], ['Discord server', null], ['Patreon', null]] },
+    { id: 'cloud', name: 'Cloud & apps', items: [['iCloud+', 0.99], ['Google One', 1.99], ['Microsoft 365', 9.99], ['Dropbox', 11.99], ['Notion', 10]] },
+    { id: 'gaming', name: 'Gaming', items: [['Xbox Game Pass', 19.99], ['PlayStation Plus', 9.99], ['Nintendo Switch Online', 19.99, 12], ['Apple Arcade', 6.99], ['EA Play', 5.99]] },
+    { id: 'learning', name: 'Learning & health', items: [['Duolingo', 12.99], ['Headspace', 12.99], ['Strava', 11.99], ['Calm', 69.99, 12], ['Coursera Plus', 59]] }
+  ];
+  const CAT_NAME = Object.fromEntries(CATALOG.map(c => [c.id, c.name])); CAT_NAME.other = 'Other';
+  // Brand detection by name: [pattern, logo text, color, category]
+  const BRANDS = [
+    [/youtube music/i, '♪', '#FF0000', 'music'], [/youtube/i, '▶', '#FF0000', 'streaming'], [/netflix/i, 'N', '#E50914', 'streaming'],
+    [/disney/i, 'D+', '#113CCF', 'streaming'], [/\bhbo\b|^max\b/i, 'M', '#002BE7', 'streaming'], [/prime video|amazon prime/i, 'P', '#00A8E1', 'streaming'],
+    [/apple tv/i, 'tv', '#1C1C1E', 'streaming'], [/spotify/i, 'S', '#1DB954', 'music'], [/apple music/i, '♪', '#FA2D55', 'music'],
+    [/deezer/i, 'D', '#A238FF', 'music'], [/tidal/i, 'T', '#1C1C1E', 'music'], [/chatgpt|openai/i, 'AI', '#10A37F', 'ai'],
+    [/claude|anthropic/i, 'C', '#D97757', 'ai'], [/gemini/i, 'G', '#4E7CF6', 'ai'], [/perplexity/i, 'P', '#20808D', 'ai'],
+    [/midjourney/i, 'M', '#1C1C1E', 'ai'], [/copilot/i, 'C', '#6E40C9', 'ai'], [/telegram/i, '✈', '#229ED9', 'communities'],
+    [/discord/i, 'D', '#5865F2', 'communities'], [/patreon/i, 'P', '#F96854', 'communities'], [/icloud/i, '☁', '#3B82F6', 'cloud'],
+    [/google one/i, 'G', '#4285F4', 'cloud'], [/microsoft 365|office 365/i, 'M', '#D83B01', 'cloud'], [/dropbox/i, 'D', '#0061FF', 'cloud'],
+    [/notion/i, 'N', '#1C1C1E', 'cloud'], [/xbox|game pass/i, 'X', '#107C10', 'gaming'], [/playstation|ps plus/i, 'P', '#0070D1', 'gaming'],
+    [/nintendo/i, 'N', '#E60012', 'gaming'], [/apple arcade/i, 'A', '#FF3B30', 'gaming'], [/ea play/i, 'EA', '#FF4747', 'gaming'],
+    [/duolingo/i, 'D', '#58CC02', 'learning'], [/headspace/i, 'H', '#F47D31', 'learning'], [/strava/i, 'S', '#FC4C02', 'learning'],
+    [/\bcalm\b/i, 'C', '#3A7BD5', 'learning'], [/coursera/i, 'C', '#0056D2', 'learning']
+  ];
   const ORDER = ['home', 'subs', 'groups', 'me'];
   const ICON = {
     plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
     bell: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>',
     clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
-    people: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.3-6 6.5-6s5.9 2.4 6.5 6"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.4c1.9.8 3.1 2.8 3.5 5.6"/></svg>'
+    people: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.3-6 6.5-6s5.9 2.4 6.5 6"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.4c1.9.8 3.1 2.8 3.5 5.6"/></svg>',
+    chev: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>'
   };
 
   const ls = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
@@ -48,9 +71,12 @@
       if (!String(body.name || '').trim() || !(Number(body.amount) > 0)) throw new Error('Check the name and price');
       const people = Array.isArray(body.people) && body.people.length >= 2 ? body.people : undefined;
       const s = { id: rid(), name: String(body.name).trim().slice(0, 80), amount: Number(body.amount), cur: body.currency || 'USD', day: body.day,
-        trial: body.trial || null, shared: !!people, people, paid: people ? (body.paid || [people[0]]) : undefined, pay: body.pay || '' };
+        trial: body.trial || null, shared: !!people, people, paid: people ? (body.paid || [people[0]]) : undefined, pay: body.pay || '',
+        period: body.period || 1, unit: body.unit || 'month', category: body.category || null, approx: !!body.approx, start: body.anchor || new Date().toISOString() };
       all[uid] = mineList().concat(s); db.write('subs', all); return s;
     }
+    let a = url.match(/^\/api\/subscriptions\/([^/]+)\/anchor$/);
+    if (a && method === 'PUT') { const s = mineList().find(x => x.id === a[1]); if (!s) throw new Error('Not found'); s.start = body.date; s.approx = false; db.write('subs', all); return s; }
     let m = url.match(/^\/api\/subscriptions\/([^/]+)\/paid$/);
     if (m && method === 'PUT') { const s = mineList().find(x => x.id === m[1]); if (!s) throw new Error('Not found'); s.paid = (body.paid || []).filter(p => s.people.includes(p)); db.write('subs', all); return s; }
     m = url.match(/^\/api\/subscriptions\/([^/]+)$/);
@@ -87,31 +113,78 @@
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (n, fixed) => n.toLocaleString('en-US', { minimumFractionDigits: fixed || n % 1 ? 2 : 0, maximumFractionDigits: 2 });
   const money = (n, cur = 'USD', fixed) => SYM[cur] + num(Math.round(n * 100) / 100, fixed);
-  const usd = s => s.amount * RATE[s.cur];
+  const per = (n, u) => u === 'week' ? (n === 1 ? 'week' : `${n} weeks`) : n === 1 ? 'month' : n === 12 ? 'year' : `${n} months`;
+  const perShort = (n, u) => u === 'week' ? (n === 1 ? 'wk' : `${n} wk`) : n === 1 ? 'mo' : n === 12 ? 'yr' : `${n} mo`;
+  const every = (n, u) => u === 'week' ? (n === 1 ? 'weekly' : `every ${n} weeks`) : n === 1 ? 'monthly' : n === 12 ? 'yearly' : `every ${n} months`;
+  const isMonthly = s => (s.period || 1) === 1 && s.unit !== 'week';
+  const monthly = (amount, cur, n, u) => amount * RATE[cur] * (u === 'week' ? 52 / 12 : 1) / (n || 1);
+  const usd = s => monthly(s.amount, s.cur, s.period, s.unit);      // monthly cost in USD
   const cnt = s => Array.isArray(s.people) ? s.people.length : 1;
   const mine = s => s.shared ? usd(s) / Math.max(2, cnt(s)) : usd(s);
-  const key = n => Object.keys(BRANDS).find(k => n.toLowerCase().includes(k));
+  const brandOf = n => BRANDS.find(b => b[0].test(n));
   const PALETTE = ['#3557E6', '#0F9D6B', '#C2410C', '#7C3AED', '#0E7490', '#BE185D'];
-  const brand = n => { const k = key(n); if (k) return BRANDS[k]; const h = [...n].reduce((a, c) => a + c.charCodeAt(0), 0); return [(n.trim()[0] || '?').toUpperCase(), PALETTE[h % PALETTE.length]]; };
-  const cat = n => CAT[key(n)] || 'Other';
+  const brand = n => { const b = brandOf(n); if (b) return [b[1], b[2]]; const h = [...n].reduce((a, c) => a + c.charCodeAt(0), 0); return [(n.trim()[0] || '?').toUpperCase(), PALETTE[h % PALETTE.length]]; };
+  const catId = s => s.category || (brandOf(s.name) || [])[3] || 'other';
+  const catName = s => CAT_NAME[catId(s)] || 'Other';
   const logo = n => { const [t, c] = brand(n); return `<div class="logo" style="background:${c}">${esc(t)}</div>`; };
   const plural = (n, one, many) => n === 1 ? one : many;
-  function next(day) { const now = new Date(); now.setHours(0, 0, 0, 0); const mk = (y, m) => new Date(y, m, Math.min(day, new Date(y, m + 1, 0).getDate())); let d = mk(now.getFullYear(), now.getMonth()); if (d < now) d = mk(now.getFullYear(), now.getMonth() + 1); return { date: d, days: Math.round((d - now) / 864e5) }; }
-  function daysTo(s) { if (!s) return null; const now = new Date(); now.setHours(0, 0, 0, 0); const [y, m, d] = String(s).slice(0, 10).split('-').map(Number); return Math.round((new Date(y, m - 1, d) - now) / 864e5); }
-  const when = d => d === 0 ? 'today' : d === 1 ? 'tomorrow' : `in ${d} days`;
-  const cap = s => s[0].toUpperCase() + s.slice(1);
-  const dstr = d => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-  const isEx = () => subs.some(s => s.example);
+  const midnight = d => { d = new Date(d); d.setHours(0, 0, 0, 0); return d; };
+  const addMonths = (a, m) => { const y = a.getFullYear(), mo = a.getMonth() + m; return new Date(y, mo, Math.min(a.getDate(), new Date(y, mo + 1, 0).getDate())); };
+  const parseDay = v => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ''); return m ? new Date(+m[1], m[2] - 1, +m[3]) : midnight(v || new Date()); };
+  const isoDay = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const daysAgo = n => { const d = midnight(new Date()); d.setDate(d.getDate() - n); return isoDay(d); };
+  // Most recent date with this day of month, not in the future ("paid on the 5th")
+  const lastDay = D => { const t = midnight(new Date()); const mk = mo => new Date(t.getFullYear(), mo, Math.min(D, new Date(t.getFullYear(), mo + 1, 0).getDate())); let d = mk(t.getMonth()); if (d > t) d = mk(t.getMonth() - 1); return isoDay(d); };
+  // Next payment: last payment date (or the day it was added) plus whole billing periods.
+  function next(s) {
+    const today = midnight(new Date()), a = parseDay(s.start), n = s.period || 1;
+    let k = 1, d; do { d = s.unit === 'week' ? new Date(a.getFullYear(), a.getMonth(), a.getDate() + 7 * n * k++) : addMonths(a, n * k++); } while (d < today);
+    return { date: d, days: Math.round((d - today) / 864e5) };
+  }
+  function daysTo(s) { if (!s) return null; const [y, m, d] = String(s).slice(0, 10).split('-').map(Number); return Math.round((new Date(y, m - 1, d) - midnight(new Date())) / 864e5); }
+  const when = d => d === 0 ? 'today' : d === 1 ? 'tomorrow' : d <= 31 ? `in ${d} days` : `in ${Math.round(d / 30.4)} months`;
+  const dstr = d => d.toLocaleDateString('en-US', d.getFullYear() === new Date().getFullYear() ? { month: 'short', day: 'numeric' } : { month: 'short', day: 'numeric', year: 'numeric' });
+  const ds = s => (s.approx ? '~' : '') + dstr(next(s).date);
   const empty = (icon, title, text, btn) => `<div class="empty"><div class="icon">${icon}</div><b>${title}</b><div class="small">${text}</div>${btn ? `<button class="btn sm" data-add type="button" style="margin-top:6px">${btn}</button>` : ''}</div>`;
 
+  // ---------- one-line parser ----------
+  // "shevtov telegram channel 15 euro each 3 month" -> { name: 'Shevtov Telegram Channel', amount: 15, cur: 'EUR', period: 3 }
+  const TOKENS = { chatgpt: 'ChatGPT', youtube: 'YouTube', icloud: 'iCloud', 'icloud+': 'iCloud+', ai: 'AI', tv: 'TV', hbo: 'HBO', vpn: 'VPN', ea: 'EA', ps: 'PS', tiktok: 'TikTok', linkedin: 'LinkedIn', github: 'GitHub', playstation: 'PlayStation', '365': '365' };
+  const SMALL = ['of', 'and', 'the', 'for', 'in', 'on', 'to', 'a'];
+  const KNOWN = CATALOG.flatMap(c => c.items.map(i => i[0]));
+  function prettyName(n) {
+    n = String(n || '').replace(/\s+/g, ' ').trim(); if (!n) return '';
+    const known = KNOWN.find(k => k.toLowerCase() === n.toLowerCase()); if (known) return known;
+    if (/[A-Z]/.test(n)) return n[0].toUpperCase() + n.slice(1);
+    return n.split(' ').map((w, i) => TOKENS[w] || (/^\d+(gb|tb)$/.test(w) ? w.toUpperCase() : null) || (i && SMALL.includes(w) ? w : w[0].toUpperCase() + w.slice(1))).join(' ');
+  }
   function parse(t) {
-    t = t.trim(); const m = t.match(/(\d+(?:[.,]\d+)?)/); if (!m) return null;
-    const name = t.slice(0, m.index).replace(/[-:,$€₴\s]+$/, '').trim(); if (!name) return null;
-    const amount = parseFloat(m[1].replace(',', '.')); const rest = t.slice(m.index + m[1].length).toLowerCase();
+    let s = ' ' + t.trim().toLowerCase() + ' ';
+    if (!s.trim()) return null;
+    let period = 1, unit = 'month', m;
+    const cut = re => { const r = s.match(re); if (r) s = s.replace(r[0], ' '); return r; };
+    if ((m = cut(/\b(?:each|every|per)\s+(\d)\s*(?:weeks?|wks?)\b/))) { period = +m[1]; unit = 'week'; }
+    else if (cut(/\b(?:weekly|(?:per|a|each|every)\s+week)\b|\/\s*(?:wk|week)\b/)) unit = 'week';
+    else if ((m = cut(/\b(?:each|every|per)\s+(\d{1,2})\s*(?:months?|mos?|mths?)\b/))) period = +m[1];
+    else if ((m = cut(/\b(?:each|every|per)\s+(\d)\s*(?:years?|yrs?)\b/))) period = 12;
+    else if (cut(/\b(?:yearly|annual(?:ly)?|(?:per|a|each|every)\s+year)\b|\/\s*(?:yr|year)\b/)) period = 12;
+    else if (cut(/\b(?:quarterly|(?:per|a|each|every)\s+quarter)\b/)) period = 3;
+    else cut(/\b(?:monthly|(?:per|a|each|every)\s+month)\b|\/\s*(?:mo|month)\b/);
+    period = Math.min(12, Math.max(1, period));
     let cur = 'USD';
-    if (/₴|uah|hrn|грн/.test(t.toLowerCase())) cur = 'UAH'; else if (/€|eur/.test(t.toLowerCase())) cur = 'EUR';
-    const dm = rest.match(/(\d{1,2})/); const day = dm ? Math.min(31, Math.max(1, parseInt(dm[1], 10))) : new Date().getDate();
-    return { name, amount, cur, day };
+    if (/₴|\buah\b|\bhrn\b|грн|hryvn/.test(s)) cur = 'UAH'; else if (/€|\beuros?\b|\beur\b/.test(s)) cur = 'EUR';
+    s = s.replace(/₴|€|\$|\b(?:uah|hrn|hryvnias?|euros?|eur|usd|dollars?|bucks)\b|грн\.?/g, ' ');
+    const dm = cut(/\b(?:paid\s+)?on the (\d{1,2})(?:st|nd|rd|th)?\b/) || cut(/\b(?:paid\s+)?on (\d{1,2})(?:st|nd|rd|th)\b/);
+    const anchor = dm ? lastDay(Math.min(31, Math.max(1, +dm[1]))) : null;
+    const nums = [...s.matchAll(/(\d+(?:[.,]\d{1,2})?)(?![\d.,]*[a-z+])/g)];
+    if (!nums.length) return null;
+    // Prefer a price with cents ("Microsoft 365 9.99"), otherwise the last number ("Microsoft 365 99")
+    const pick = nums.find(x => /[.,]/.test(x[1])) || nums[nums.length - 1];
+    const amount = parseFloat(pick[1].replace(',', '.'));
+    let name = (s.slice(0, pick.index) + ' ' + s.slice(pick.index + pick[1].length)).replace(/\s\d{1,2}\s*$/, ' ');
+    name = name.replace(/[-:,]+/g, ' ').replace(/(\s(?:each|every|per|for|at|on|the|a|is))+\s*$/, ' ').trim();
+    if (!name || !(amount > 0)) return null;
+    return { name: prettyName(name), amount, cur, period, unit, anchor, approx: !anchor };
   }
 
   function touch() { if (test.active && !test.start) { test.start = Date.now(); timer = setInterval(() => { if (tab === 'me') renderTestClock(); }, 500); } }
@@ -119,13 +192,13 @@
     touch();
     if (btn) btn.disabled = true;
     try {
-      const saved = await api('POST', '/api/subscriptions', { name: s.name, amount: s.amount, currency: s.cur, day: s.day, trial: s.trial, people: s.people, paid: s.paid, pay: s.pay });
-      ls.set('started', '1');
-      if (isEx()) subs = subs.filter(x => !x.example);
+      const saved = await api('POST', '/api/subscriptions', { name: s.name, amount: s.amount, currency: s.cur, day: parseDay(s.anchor).getDate(), period: s.period || 1,
+        unit: s.unit || 'month', anchor: s.anchor || null, approx: !!s.approx, category: s.category || (brandOf(s.name) || [])[3] || null, people: s.people, paid: s.paid, pay: s.pay });
       subs.push(saved);
       if (test.active) { test.added++; if (test.added >= 3 && !test.doneAt) { test.doneAt = Date.now(); clearInterval(timer); } }
-      closeSheet(); const nc = next(s.day);
-      toast(s.name, `Added. We'll remind you ${when(Math.max(0, nc.days - 3))}, 3 days before it renews on ${dstr(nc.date)}.`);
+      closeSheet(); const nc = next(saved);
+      toast(saved.name, saved.approx ? `Added. Next payment around ${dstr(nc.date)}. When it's charged, tap the subscription and choose “Charged today”.`
+        : `Added. Next payment ${dstr(nc.date)}, we'll remind you 3 days before.`);
       render();
     } catch (e) {
       const h = $('qh'); if (h) { h.textContent = e.message; h.classList.add('err'); }
@@ -135,50 +208,50 @@
   function toast(name, text) {
     document.querySelectorAll('.toast').forEach(t => t.remove());
     const el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role', 'status');
-    el.innerHTML = `${logo(name)}<div><b>Subscription Tracker</b><div>${esc(text)}</div></div>`;
+    el.innerHTML = `${logo(name)}<div><b>${esc(name)}</b><div>${esc(text)}</div></div>`;
     $('screen').appendChild(el);
-    setTimeout(() => { el.classList.add('hide'); setTimeout(() => el.remove(), 320); }, 3200);
+    setTimeout(() => { el.classList.add('hide'); setTimeout(() => el.remove(), 320); }, 3400);
   }
 
   // ---------- views ----------
-  const sorted = () => subs.slice().sort((a, b) => next(a.day).days - next(b.day).days);
+  const sorted = () => subs.slice().sort((a, b) => next(a).days - next(b).days);
   function rowHTML(s) {
-    const nc = next(s.day), td = daysTo(s.trial);
-    let meta = td !== null && td >= 0 ? `<span class="soon">Trial ends ${when(td)}</span>` : `<span class="${nc.days <= 3 ? 'soon' : ''}">${dstr(nc.date)} · ${when(nc.days)}</span>`;
+    const nc = next(s), td = daysTo(s.trial), p = s.period || 1;
+    let meta = td !== null && td >= 0 ? `<span class="soon">Trial ends ${when(td)}</span>` : `<span class="${nc.days <= 3 ? 'soon' : ''}">${ds(s)} · ${s.approx ? when(nc.days).replace(/^in /, 'in about ') : when(nc.days)}</span>`;
     if (s.shared) meta += ` · split ${cnt(s)} ways`;
-    const sub = s.shared ? `you ${money(mine(s))}` : (s.cur !== 'USD' ? `≈ ${money(usd(s))}` : cat(s.name));
-    return `<button class="row" data-id="${s.id}" type="button">${logo(s.name)}<div class="mid"><div class="nm">${esc(s.name)}${s.example ? '<span class="pill-ex">sample</span>' : ''}</div><div class="meta">${meta}</div></div><div class="rt"><b>${money(s.amount, s.cur)}</b><span>${sub}</span></div></button>`;
+    const sub = s.shared ? `you ${money(mine(s))}/mo` : (!isMonthly(s) || s.cur !== 'USD') ? `≈ ${money(usd(s))}/mo` : catName(s);
+    return `<button class="row" data-id="${s.id}" type="button">${logo(s.name)}<div class="mid"><div class="nm">${esc(s.name)}</div><div class="meta">${meta}</div></div><div class="rt"><b>${money(s.amount, s.cur)}${!isMonthly(s) ? `<small> / ${perShort(p, s.unit)}</small>` : ''}</b><span>${sub}</span></div></button>`;
   }
   function viewHome() {
-    const total = subs.reduce((a, s) => a + mine(s), 0); const up = sorted().filter(s => next(s.day).days <= 7);
+    const total = subs.reduce((a, s) => a + mine(s), 0); const up = sorted().slice(0, 5);
     const notes = [];
     sorted().forEach(s => {
-      const td = daysTo(s.trial); if (td !== null && td >= 0 && td <= 3) notes.push([ICON.clock, `${s.name} trial ends ${when(td)}`, `Then ${money(s.amount, s.cur)} per month. Cancel if you don't need it.`]);
-      const d = next(s.day).days; if (d <= 3) notes.push([ICON.bell, `${s.name} renews ${when(d)}`, `${money(s.amount, s.cur)}${s.shared ? ` · your share ${money(mine(s))}` : ''}`]);
+      const td = daysTo(s.trial); if (td !== null && td >= 0 && td <= 3) notes.push([ICON.clock, `${s.name} trial ends ${when(td)}`, `Then ${money(s.amount, s.cur)} per ${per(s.period || 1, s.unit)}. Cancel if you don't need it.`]);
+      const d = next(s).days; if (d <= 3) notes.push([ICON.bell, `${s.name} renews ${when(d)}`, `${money(s.amount, s.cur)}${s.shared ? ` · your share ${money(mine(s))}` : ''}`]);
     });
-    const bycat = {}; subs.forEach(s => { bycat[cat(s.name)] = (bycat[cat(s.name)] || 0) + mine(s); }); const maxc = Math.max(1, ...Object.values(bycat));
+    const bycat = {}; subs.forEach(s => { bycat[catName(s)] = (bycat[catName(s)] || 0) + mine(s); }); const maxc = Math.max(1, ...Object.values(bycat));
     const n = subs.length, today = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
     return `<div><div class="eyebrow">${today}</div><h1 class="large">Overview</h1></div>
-      <section class="summary"><div><div class="eyebrow">You pay every month${isEx() ? '<span class="pill-ex">sample data</span>' : ''}</div>
+      <section class="summary"><div><div class="eyebrow">You pay every month</div>
         <div class="total"><b>${money(total, 'USD', true)}</b><span>/ month</span></div></div>
         <div class="kpis"><div class="kpi"><b>${money(Math.round(total * 12))}</b><span>per year</span></div><div class="kpi"><b>${n}</b><span>${plural(n, 'subscription', 'subscriptions')}</span></div><div class="kpi"><b>${subs.filter(s => s.shared).length}</b><span>shared</span></div></div></section>
-      ${!n ? empty(ICON.plus, 'Start with your first subscription', 'Type it in one line, like “Netflix 15.49 on the 5th”, or pick a popular service.', 'Add subscription') : `<div class="home-grid"><div style="display:grid;gap:22px">
+      ${!n ? empty(ICON.plus, 'Start with your first subscription', 'Type it in one line, like “Netflix 17.99” or “Telegram channel 15 € every 3 months”, or pick a service.', 'Add subscription') : `<div class="home-grid"><div style="display:grid;gap:22px">
         ${notes.length ? `<div><div class="section-title"><h3>Reminders</h3></div><div class="list">${notes.slice(0, 3).map(a => `<div class="notice"><div class="dot">${a[0]}</div><div><b>${esc(a[1])}</b><span>${esc(a[2])}</span></div></div>`).join('')}</div></div>` : ''}
-        <div><div class="section-title"><h3>Next 7 days</h3><button class="link" data-go="subs" type="button">See all</button></div>
-        ${up.length ? `<div class="list">${up.map(rowHTML).join('')}</div>` : `<div class="list"><div class="empty small" style="padding:20px">No renewals this week</div></div>`}</div></div>
-        <div>${n ? `<div class="section-title"><h3>By category</h3></div><div class="list cats">${Object.entries(bycat).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<div class="cat"><span>${k}</span><div class="track"><i style="width:${v / maxc * 100}%"></i></div><span class="v">${money(v)}</span></div>`).join('')}</div>` : ''}</div>
+        <div><div class="section-title"><h3>Upcoming payments</h3><button class="link" data-go="subs" type="button">See all</button></div>
+        <div class="list">${up.map(rowHTML).join('')}</div></div></div>
+        <div><div class="section-title"><h3>By category</h3></div><div class="list cats">${Object.entries(bycat).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<div class="cat"><span>${k}</span><div class="track"><i style="width:${v / maxc * 100}%"></i></div><span class="v">${money(v)}</span></div>`).join('')}</div></div>
       </div>`}`;
   }
   function viewSubs() {
     const total = subs.reduce((a, s) => a + mine(s), 0);
     return `<div style="display:flex;justify-content:space-between;align-items:flex-end"><div><div class="eyebrow">${subs.length} active · ${money(total, 'USD', true)} / month</div><h1 class="large">Subscriptions</h1></div><button class="link" data-add type="button" style="margin-bottom:4px">Add</button></div>
-      ${subs.length ? `<div><div class="list">${sorted().map(rowHTML).join('')}</div><p class="hint" style="margin:10px 4px 0">Tap a subscription to remove it.</p></div>` :
-        empty(ICON.plus, 'No subscriptions yet', 'Add the first one in a single line, for example “Netflix 15.49 on the 5th”.', 'Add subscription')}`;
+      ${subs.length ? `<div><div class="list">${sorted().map(rowHTML).join('')}</div><p class="hint" style="margin:10px 4px 0">Tap a subscription to fix its date or remove it. ~ means the date is approximate.</p></div>` :
+        empty(ICON.plus, 'No subscriptions yet', 'Add the first one in a single line, for example “Spotify 11.99”.', 'Add subscription')}`;
   }
   function groupHTML(s) {
-    const ppl = s.people, paid = s.paid || []; const part = s.amount / ppl.length; const nc = next(s.day);
-    const msg = `${s.name} renews on ${dstr(nc.date)}: ${money(s.amount, s.cur)}.\nYour share: ${money(part, s.cur)}.\nPay here: ${s.pay || 'add a payment link'}`;
-    return `<div class="group" data-gid="${s.id}"><div class="ghead">${logo(s.name)}<div class="mid"><div class="nm" style="font-weight:600">${esc(s.name)}</div><div class="small muted">${money(s.amount, s.cur)} · ${dstr(nc.date)} · ${money(part, s.cur)} each</div></div></div>
+    const ppl = s.people, paid = s.paid || []; const part = s.amount / ppl.length; const nc = next(s);
+    const msg = `${s.name} renews on ${s.approx ? 'about ' : ''}${dstr(nc.date)}:${money(s.amount, s.cur)}.\nYour share: ${money(part, s.cur)}.\nPay here: ${s.pay || 'add a payment link'}`;
+    return `<div class="group" data-gid="${s.id}"><div class="ghead">${logo(s.name)}<div class="mid"><div class="nm" style="font-weight:600">${esc(s.name)}</div><div class="small muted">${money(s.amount, s.cur)} ${every(s.period || 1, s.unit)} · next ${ds(s)} ·${money(part, s.cur)} each</div></div></div>
       <div><div class="small" style="display:flex;justify-content:space-between;margin-bottom:8px"><b class="paidc">Paid ${paid.length} of ${ppl.length}</b><span class="muted">Tap a friend to mark</span></div><div class="progress"><i style="width:${paid.length / ppl.length * 100}%"></i></div></div>
       <div class="members">${ppl.map(p => `<button type="button" class="mem ${paid.includes(p) ? 'paid' : ''}" data-mem="${esc(p)}"><i>${esc(p[0])}</i>${esc(p)}</button>`).join('')}</div>
       <div class="msg">${esc(msg)}</div><button class="btn tinted" data-copy="${esc(msg)}" type="button">Copy message for group chat</button></div>`;
@@ -221,7 +294,7 @@
         <label>Comment<input id="tN" placeholder="what was unclear"></label><button class="btn" id="saveR" type="button">Save result</button></div>`;
       $('saveR').onclick = async () => {
         $('saveR').disabled = true;
-        await api('POST', '/api/test-results', { userId: uid, participant: test.name, seconds: Math.round((test.doneAt - test.start) / 1000), count: subs.filter(x => !x.example).length,
+        await api('POST', '/api/test-results', { userId: uid, participant: test.name, seconds: Math.round((test.doneAt - test.start) / 1000), count: subs.length,
           useful: $('tU').value, surprise: $('tS').value, would: $('tW').value, note: $('tN').value.trim() }).catch(() => {});
         test.active = false; toast('Test', 'Result saved.'); render();
       };
@@ -244,7 +317,6 @@
       const s = subs.find(x => x.id === card.dataset.gid); const p = m.dataset.mem;
       const paid = (s.paid || []).includes(p) ? s.paid.filter(x => x !== p) : (s.paid || []).concat(p);
       s.paid = paid; paintGroup(card, s);
-      if (s.example) return;
       try { Object.assign(s, await api('PUT', `/api/subscriptions/${s.id}/paid`, { paid })); } catch (e) {}
       paintGroup(card, s);
     }));
@@ -253,7 +325,7 @@
       $('newP').onclick = async () => {
         clearInterval(timer);
         const name = $('tName').value.trim() || `Participant ${results.length + 1}`;
-        await newUser(name).catch(() => {}); ls.set('started', '1');
+        await newUser(name).catch(() => {});
         test = { active: true, start: null, doneAt: null, added: 0, name }; subs = []; go('home');
       };
       $('reset').onclick = () => {
@@ -299,37 +371,90 @@
   }
   function confirmDel(id) {
     const s = subs.find(x => x.id === id); if (!s) return;
-    showSheet(`<div class="ghead">${logo(s.name)}<div class="mid"><b>${esc(s.name)}</b><div class="small muted">${money(s.amount, s.cur)} per month</div></div></div>
-      <button class="btn danger" id="delY" type="button">Remove subscription</button><button class="btn plain" id="delN" type="button">Cancel</button>`, 'Remove subscription');
+    showSheet(`<div class="ghead">${logo(s.name)}<div class="mid"><b>${esc(s.name)}</b><div class="small muted">${money(s.amount, s.cur)} ${every(s.period || 1, s.unit)} · ${catName(s)} · next ${ds(s)}</div></div></div>
+      ${s.approx ? '<div class="hint">The date is approximate. When the real charge comes, tap “Charged today” and reminders will use the exact date.</div>' : ''}
+      <button class="btn tinted" id="chT" type="button">Charged today</button>
+      <button class="btn danger" id="delY" type="button">Remove subscription</button><button class="btn plain" id="delN" type="button">Cancel</button>`, 'Manage subscription');
     $('delN').onclick = closeSheet;
+    $('chT').onclick = async () => {
+      try { Object.assign(s, await api('PUT', `/api/subscriptions/${id}/anchor`, { date: daysAgo(0) })); } catch (e) { return; }
+      closeSheet(); toast(s.name, `Got it. Next payment ${dstr(next(s).date)}, we'll remind you 3 days before.`); render();
+    };
     $('delY').onclick = async () => {
-      if (!s.example) { try { await api('DELETE', `/api/subscriptions/${id}`); } catch (e) { return; } }
+      try { await api('DELETE', `/api/subscriptions/${id}`); } catch (e) { return; }
       subs = subs.filter(x => x.id !== id); closeSheet(); render();
     };
+  }
+  let pickedCat = 'ai';
+  function svcList(id) {
+    const c = CATALOG.find(x => x.id === id);
+    return c.items.map((it, i) => `<button class="row" type="button" data-svc="${i}">${logo(it[0])}<div class="mid"><div class="nm">${esc(it[0])}</div><div class="meta">${it[1] ? `usually ${money(it[1])} / ${per(it[2] || 1)}` : 'enter your price'}</div></div><span class="muted">${ICON.chev}</span></button>`).join('')
+      + `<button class="row" type="button" data-svc="custom"><div class="logo" style="background:var(--fill);color:var(--accent)">${ICON.plus}</div><div class="mid"><div class="nm">Something else</div><div class="meta">any ${c.name === 'Communities' ? 'channel, server or club' : 'service'}</div></div><span class="muted">${ICON.chev}</span></button>`;
   }
   function openSheet() {
     touch();
     showSheet(`<h3>New subscription</h3>
-      <label for="q">Type it in one line<input id="q" placeholder="Netflix 15.49 on the 5th" autocomplete="off"></label>
-      <div class="hint" id="qh">Name, price, currency ($, €, ₴) and billing day</div><button class="btn" id="qb" type="button">Add</button>
-      <div class="section-title" style="margin:4px 0 0"><h3>Popular</h3></div><div class="pop">${POPULAR.map((p, i) => `<button type="button" data-p="${i}">${logo(p[0])}${esc(p[0].split(' ')[0])}</button>`).join('')}</div>
-      <details id="man"><summary>More options: free trial, shared plan</summary><form id="f" style="display:grid;gap:12px;margin-top:12px">
-        <div class="grid3"><label for="fN">Name<input id="fN" required></label><label for="fA">Price<input id="fA" inputmode="decimal" required></label><label for="fC">Currency<select id="fC"><option value="USD">$</option><option value="EUR">€</option><option value="UAH">₴</option></select></label></div>
-        <div class="grid2"><label for="fD">Billing day<input id="fD" type="number" min="1" max="31" value="${new Date().getDate()}"></label><label for="fT">Trial ends<input id="fT" type="date"></label></div>
+      <label for="q">Type it in one line<input id="q" placeholder="Telegram channel 15 € every 3 months" autocomplete="off"></label>
+      <div class="hint" id="qh">Name, price and how often you pay. Currency $, € or ₴.</div>
+      <button class="btn" id="qb" type="button">Add</button>
+      <div class="section-title" style="margin:6px 0 0"><h3>Or pick a service</h3></div>
+      <div class="chips" role="tablist">${CATALOG.map(c => `<button class="chip ${c.id === pickedCat ? 'on' : ''}" type="button" role="tab" data-cat="${c.id}">${c.name}</button>`).join('')}</div>
+      <div class="list" id="svc">${svcList(pickedCat)}</div>
+      <form id="f" hidden style="display:grid;gap:12px">
+        <div class="section-title" style="margin:6px 0 0"><h3>Details</h3></div>
+        <label for="fN">Name<input id="fN" required autocomplete="off"></label>
+        <div class="grid2"><label for="fA">Price<input id="fA" inputmode="decimal" required placeholder="0.00"></label><label for="fC">Currency<select id="fC"><option value="USD">$ US dollar</option><option value="EUR">€ Euro</option><option value="UAH">₴ Hryvnia</option></select></label></div>
+        <label for="fR">How often<select id="fR"><option value="w1">Every week</option><option value="m1">Every month</option><option value="m3">Every 3 months</option><option value="m6">Every 6 months</option><option value="m12">Every year</option></select></label>
+        <div><div class="flabel">Last payment</div><div class="chips" id="lp">${[['0', 'Today'], ['7', '~1 week ago'], ['14', '~2 weeks ago'], ['na', 'Not sure'], ['pick', 'Pick a date']].map((c, i) => `<button class="chip ${i ? '' : 'on'}" type="button" data-lp="${c[0]}">${c[1]}</button>`).join('')}</div>
+          <input id="fT" type="date" hidden max="${daysAgo(0)}" aria-label="Last payment date" style="margin-top:10px"></div>
+        <div class="hint" id="nx"></div>
         <label class="check" for="fS"><input id="fS" type="checkbox"> Split with friends</label>
         <div class="grid2" id="sf" hidden><label for="fP">People<input id="fP" type="number" min="2" max="10" value="4"></label><label for="fL">Payment link<input id="fL" placeholder="paypal.me/..."></label></div>
-        <button class="btn" id="fB" type="submit">Save</button></form></details>`, 'Add subscription');
+        <button class="btn" id="fB" type="submit">Save</button></form>`, 'Add subscription');
     const q = $('q'); setTimeout(() => q.focus(), 60);
-    $('qb').onclick = () => { const r = parse(q.value); if (!r) { $('qh').textContent = 'Couldn’t read that. Try: “Spotify 11.99 on the 12th”'; $('qh').classList.add('err'); return; } add(r, $('qb')); };
+    const preview = () => {
+      const h = $('qh'), r = q.value.trim() ? parse(q.value) : null; h.classList.remove('err');
+      h.innerHTML = r ? `<b style="color:var(--fg)">${esc(r.name)}</b> · ${money(r.amount, r.cur)} ${every(r.period, r.unit)}${!isMonthly(r) || r.cur !== 'USD' ? ` (≈ ${money(monthly(r.amount, r.cur, r.period, r.unit))}/mo)` : ''} · next ${r.approx ? '~' : ''}${dstr(next({ ...r, start: r.anchor }).date)}`
+        : 'Name, price and how often you pay, e.g. “weekly” or “every 3 months”. Add “on the 5th” if you know the day.';
+    };
+    q.oninput = preview;
+    $('qb').onclick = () => { const r = parse(q.value); if (!r) { $('qh').textContent = 'Couldn’t read that. Try: “Spotify 11.99” or “Discord Nitro 99.99 yearly”'; $('qh').classList.add('err'); return; } add(r, $('qb')); };
     q.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('qb').click(); } };
-    document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { const p = POPULAR[+b.dataset.p]; $('man').open = true; $('fN').value = p[0]; $('fA').value = p[1]; $('fC').value = p[2]; $('fA').focus(); });
+    const bindSvc = () => document.querySelectorAll('[data-svc]').forEach(b => b.onclick = () => {
+      const c = CATALOG.find(x => x.id === pickedCat), it = b.dataset.svc === 'custom' ? ['', null, 1] : c.items[+b.dataset.svc];
+      const f = $('f'); f.hidden = false; f.dataset.cat = pickedCat;
+      $('fN').value = it[0]; $('fA').value = it[1] || ''; $('fC').value = 'USD'; $('fR').value = 'm' + (it[2] || 1); nextHint();
+      f.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      const target = !it[0] || !it[1] && /channel|server/i.test(it[0]) ? $('fN') : $('fA');
+      setTimeout(() => { target.focus({ preventScroll: true }); if (target === $('fN') && it[0]) target.setSelectionRange(it[0].length, it[0].length); }, 350);
+      if (!it[0]) $('fN').placeholder = pickedCat === 'communities' ? 'e.g. Shevtov Telegram channel' : 'Service name';
+    });
+    document.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => {
+      pickedCat = b.dataset.cat;
+      document.querySelectorAll('[data-cat]').forEach(x => x.classList.toggle('on', x === b));
+      const l = $('svc'); l.innerHTML = svcList(pickedCat); l.classList.remove('fade'); void l.offsetWidth; l.classList.add('fade'); bindSvc();
+    });
+    bindSvc();
     $('fS').onchange = () => { $('sf').hidden = !$('fS').checked; };
+    // Billing period and last payment -> live "next payment" hint
+    let lp = '0';
+    const billing = () => { const v = $('fR').value; return { unit: v[0] === 'w' ? 'week' : 'month', period: +v.slice(1) }; };
+    const lastPay = () => lp === 'pick' ? { anchor: $('fT').value || null, approx: !$('fT').value } : lp === 'na' ? { anchor: null, approx: true } : { anchor: daysAgo(+lp), approx: lp !== '0' };
+    const nextHint = () => { const b = billing(), l = lastPay(); $('nx').textContent = `Next payment: ${l.approx ? 'about ' : ''}${dstr(next({ ...b, start: l.anchor }).date)}${l.approx ? '. You can fix it later with “Charged today”.' : ''}`; };
+    document.querySelectorAll('[data-lp]').forEach(b => b.onclick = () => {
+      lp = b.dataset.lp; document.querySelectorAll('[data-lp]').forEach(x => x.classList.toggle('on', x === b));
+      $('fT').hidden = lp !== 'pick'; if (lp === 'pick') $('fT').focus(); nextHint();
+    });
+    $('fR').onchange = nextHint; $('fT').onchange = nextHint; nextHint();
     $('f').onsubmit = e => {
-      e.preventDefault(); const a = parseFloat(String($('fA').value).replace(',', '.')); if (!$('fN').value.trim() || !(a > 0)) return;
+      e.preventDefault(); const a = parseFloat(String($('fA').value).replace(',', '.')); const nm = prettyName($('fN').value);
+      if (!nm || !(a > 0)) { (nm ? $('fA') : $('fN')).focus(); return; }
+      const bl = billing(), lpay = lastPay();
       const n = $('fS').checked ? Math.max(2, parseInt($('fP').value, 10) || 2) : 0;
       const people = n ? Array.from({ length: n }, (_, i) => i ? `Friend ${i}` : 'Me') : undefined;
-      add({ name: $('fN').value.trim(), amount: a, cur: $('fC').value, day: Math.min(31, Math.max(1, parseInt($('fD').value, 10) || 1)),
-        trial: $('fT').value || null, shared: !!n, people, paid: n ? ['Me'] : undefined, pay: $('fL').value.trim() }, $('fB'));
+      const bc = (brandOf(nm) || [])[3];
+      add({ name: nm, amount: a, cur: $('fC').value, period: bl.period, unit: bl.unit, anchor: lpay.anchor, approx: lpay.approx, category: bc || $('f').dataset.cat,
+        shared: !!n, people, paid: n ? ['Me'] : undefined, pay: $('fL').value.trim() }, $('fB'));
     };
   }
 
