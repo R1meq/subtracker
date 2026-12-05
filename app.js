@@ -369,7 +369,7 @@
   }
   function viewMe() {
     return `<div><div class="eyebrow">${mode === 'server' ? 'Synced with server' : 'Stored on this device'}</div><h1 class="large">Profile</h1></div>
-      <div class="prem"><div class="small" style="opacity:.85">Premium forever</div><div class="price">$9.99 <span class="small" style="opacity:.85;font-weight:500;letter-spacing:0">one-time</span></div>
+      <div class="prem"><div class="small" style="opacity:.85">Premium forever</div><div class="price">${region === 'ua' ? '₴199' : '$9.99'} <span class="small" style="opacity:.85;font-weight:500;letter-spacing:0">one-time</span></div>
         <div class="small" style="opacity:.9">No ads, unlimited shared plans, AI screenshot import, PDF report. Not another subscription.</div><button class="btn" type="button" data-prem>Get Premium</button></div>
       <div class="list"><button class="setting tap" id="regionBtn" type="button">Region and prices<span>${C.regions[region].name} ${ICON.chev}</span></button><div class="setting">Show totals in${curSeg()}</div></div>
       <div><div class="section-title"><h3>Reminders</h3></div><div class="list">
