@@ -6,6 +6,8 @@
 //   null               -> available, price unknown (user enters it)
 //   false              -> not available in this region
 //   missing            -> derived from the US price: ua = US price + 20% VAT if the service has `vat`, otherwise the US price; eu = same number in EUR
+// Ukraine sources (2026): YouTube Premium (thepage.ua, fakty.com.ua), Netflix (vikna.tv), Spotify (engage.org.ua), Apple Music (hi-tech.ua),
+// iCloud+ (mezha.ua), Sweet.tv L (nfront.org.ua), Megogo Sport (moyo.ua). AI services: US price + 20% VAT (estimate).
 // Plan flags: base (plan name is not added to the service name), def (default plan), per (months, default 1), tag ('student'), trial (free trial days).
 window.CATALOG = {
   updated: 'December 2026',
@@ -36,19 +38,19 @@ window.CATALOG = {
       { name: 'Disney+', plans: [{ n: 'Standard with ads', us: 9.99, eu: 5.99, ua: false }, { n: 'Premium', us: 18.99, eu: 13.99, ua: false, def: true }] },
       { name: 'Max', plans: [{ n: 'Basic with ads', us: 10.99, eu: 5.99, ua: false }, { n: 'Standard', us: 18.49, eu: 9.99, ua: false, def: true }] },
       { name: 'Prime Video', plans: [{ n: 'Monthly', base: true, def: true, us: 8.99, eu: 5.99, ua: 5.99 }] },
-      { name: 'Megogo', plans: [{ n: 'Subscription', base: true, def: true, us: false, eu: false, ua: null }] },
-      { name: 'Sweet.tv', plans: [{ n: 'Subscription', base: true, def: true, us: false, eu: false, ua: null }] }
+      { name: 'Megogo', plans: [{ n: 'Subscription', base: true, def: true, us: false, eu: false, ua: null }, { n: 'Sport', us: false, eu: false, ua: [349, 'UAH'] }] },
+      { name: 'Sweet.tv', plans: [{ n: 'L', def: true, us: false, eu: false, ua: [299, 'UAH'] }, { n: 'Other plan', base: true, us: false, eu: false, ua: null }] }
     ] },
     { id: 'music', name: 'Music', services: [
       { name: 'Spotify', plans: [
-        { n: 'Individual', base: true, def: true, trial: 30, us: 11.99, eu: 11.99, ua: null },
-        { n: 'Student', tag: 'student', us: 5.99, eu: 5.99, ua: null },
-        { n: 'Duo', us: 16.99, eu: 16.99, ua: null },
-        { n: 'Family', us: 19.99, eu: 19.99, ua: null }] },
+        { n: 'Individual', base: true, def: true, trial: 30, us: 12.99, eu: 11.99, ua: 4.99 },
+        { n: 'Student', tag: 'student', us: 6.99, eu: 5.99, ua: 2.49 },
+        { n: 'Duo', us: 16.99, eu: 16.99, ua: 6.49 },
+        { n: 'Family', us: 19.99, eu: 19.99, ua: 7.99 }] },
       { name: 'Apple Music', plans: [
-        { n: 'Individual', base: true, def: true, trial: 30, us: 10.99, eu: 10.99, ua: null },
-        { n: 'Student', tag: 'student', us: 5.99, eu: 5.99, ua: null },
-        { n: 'Family', us: 16.99, eu: 16.99, ua: null }] },
+        { n: 'Individual', base: true, def: true, trial: 30, us: 10.99, eu: 10.99, ua: 4.99 },
+        { n: 'Student', tag: 'student', us: 5.99, eu: 5.99, ua: 2.99 },
+        { n: 'Family', us: 16.99, eu: 16.99, ua: 7.99 }] },
       { name: 'YouTube Music', plans: [{ n: 'Individual', base: true, def: true, us: 10.99, eu: 10.99, ua: null }, { n: 'Student', tag: 'student', us: 5.49, eu: 5.49, ua: null }] },
       { name: 'Deezer', plans: [{ n: 'Premium', base: true, def: true, us: 11.99, eu: 11.99, ua: null }, { n: 'Student', tag: 'student', us: 5.99, eu: 5.99, ua: null }] },
       { name: 'Tidal', plans: [{ n: 'Individual', base: true, def: true, us: 10.99, eu: 10.99, ua: null }, { n: 'Student', tag: 'student', us: 5.49, eu: 5.49, ua: null }] }
@@ -70,13 +72,13 @@ window.CATALOG = {
     ] },
     { id: 'gaming', name: 'Gaming', services: [
       { name: 'Xbox Game Pass', plans: [{ n: 'Essential', us: 9.99 }, { n: 'Premium', us: 14.99 }, { n: 'Ultimate', us: 29.99, def: true }] },
-      { name: 'PlayStation Plus', plans: [{ n: 'Essential', us: 9.99, def: true }, { n: 'Extra', us: 14.99 }, { n: 'Premium', us: 17.99 }] },
+      { name: 'PlayStation Plus', plans: [{ n: 'Essential', us: 9.99, ua: null, def: true }, { n: 'Extra', us: 14.99, ua: null }, { n: 'Premium', us: 17.99, ua: null }] },
       { name: 'Nintendo Switch Online', plans: [{ n: 'Individual', base: true, def: true, us: 19.99, per: 12 }, { n: 'Expansion Pack', us: 49.99, per: 12 }] },
       { name: 'Apple Arcade', plans: [{ n: 'Monthly', base: true, def: true, us: 6.99, trial: 30 }] },
       { name: 'EA Play', plans: [{ n: 'Standard', base: true, def: true, us: 5.99 }, { n: 'Pro', us: 16.99 }] }
     ] },
     { id: 'learning', name: 'Learning & health', services: [
-      { name: 'Duolingo', plans: [{ n: 'Super', us: 12.99, def: true, trial: 14 }, { n: 'Super', us: 59.99, per: 12 }, { n: 'Max', us: 29.99 }] },
+      { name: 'Duolingo', plans: [{ n: 'Super', us: 12.99, ua: null, def: true, trial: 14 }, { n: 'Super', us: 59.99, ua: null, per: 12 }, { n: 'Max', us: 29.99, ua: null }] },
       { name: 'Headspace', plans: [{ n: 'Monthly', base: true, def: true, us: 12.99, trial: 7 }, { n: 'Yearly', base: true, us: 69.99, per: 12 }] },
       { name: 'Strava', plans: [{ n: 'Monthly', base: true, def: true, us: 11.99, trial: 30 }, { n: 'Yearly', base: true, us: 79.99, per: 12 }] },
       { name: 'Calm', plans: [{ n: 'Yearly', base: true, def: true, us: 69.99, per: 12, trial: 7 }] },
